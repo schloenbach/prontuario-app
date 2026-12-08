@@ -45,7 +45,7 @@ VOL="${data_volume_id}"
 DEV="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$${VOL//-/}"
 for _ in $(seq 1 60); do [ -e "$DEV" ] && break; sleep 5; done
 [ -e "$DEV" ] || { echo "disco de dados $VOL não apareceu" >&2; exit 1; }
-blkid "$DEV" || mkfs.xfs -L prontuario-data "$DEV" # formata só se estiver vazio
+blkid "$DEV" || mkfs.xfs -L pront-data "$DEV" # formata só se estiver vazio
 mkdir -p /var/lib/prontuario
 UUID=$(blkid -s UUID -o value "$DEV")
 grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /var/lib/prontuario xfs defaults,nofail 0 2" >> /etc/fstab
