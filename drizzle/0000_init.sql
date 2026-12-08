@@ -1,20 +1,19 @@
 CREATE TYPE "public"."appointment_status" AS ENUM('scheduled', 'attended', 'missed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."charge_status" AS ENUM('pending', 'paid', 'waived');--> statement-breakpoint
 CREATE TYPE "public"."patient_status" AS ENUM('active', 'paused', 'discharged');--> statement-breakpoint
-CREATE TYPE "public"."record_entry_kind" AS ENUM('text', 'audio');--> statement-breakpoint
-CREATE TYPE "public"."recurrence_frequency" AS ENUM('weekly', 'biweekly', 'monthly');--> statement-breakpoint
+CREATE TYPE "public"."record_entry_kind" AS ENUM('typed', 'transcribed');--> statement-breakpoint
 CREATE TABLE "appointment_series" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
-	"frequency" "recurrence_frequency" NOT NULL,
-	"first_starts_at" timestamp with time zone NOT NULL,
+	"interval_weeks" smallint DEFAULT 1 NOT NULL,
+	"starts_on" date NOT NULL,
+	"start_time" time NOT NULL,
 	"duration_min" smallint DEFAULT 50 NOT NULL,
-	"occurrences" smallint,
 	"ends_on" date,
-	"price_cents" integer,
-	"online" boolean DEFAULT false NOT NULL,
-	"cancelled_at" timestamp with time zone,
+	"occurrences" smallint,
+	"generated_until" date,
+	"ended_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -23,10 +22,13 @@ CREATE TABLE "appointments" (
 	"user_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"series_id" uuid,
+	"original_starts_at" timestamp with time zone,
+	"rescheduled" boolean DEFAULT false NOT NULL,
 	"starts_at" timestamp with time zone NOT NULL,
 	"duration_min" smallint DEFAULT 50 NOT NULL,
 	"status" "appointment_status" DEFAULT 'scheduled' NOT NULL,
 	"charge_on_miss" boolean,
+	"attendance_marked_at" timestamp with time zone,
 	"price_cents" integer,
 	"online" boolean DEFAULT false NOT NULL,
 	"meeting_url" text,
@@ -73,6 +75,9 @@ CREATE TABLE "patients" (
 	"start_date" date,
 	"payment_day" smallint,
 	"session_price_cents" integer,
+	"session_duration_min" smallint DEFAULT 50 NOT NULL,
+	"online" boolean DEFAULT false NOT NULL,
+	"meeting_url" text,
 	"phone" text,
 	"email" text,
 	"notes_enc" "bytea",
@@ -89,10 +94,7 @@ CREATE TABLE "record_entries" (
 	"appointment_id" uuid,
 	"kind" "record_entry_kind" NOT NULL,
 	"entry_date" date NOT NULL,
-	"content_enc" "bytea",
-	"audio_key" text,
-	"audio_mime" text,
-	"audio_duration_sec" integer,
+	"content_enc" "bytea" NOT NULL,
 	"amends_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -114,6 +116,7 @@ CREATE TABLE "users" (
 	"name" text NOT NULL,
 	"email" text NOT NULL,
 	"crp" text,
+	"timezone" text DEFAULT 'America/Sao_Paulo' NOT NULL,
 	"password_hash" text NOT NULL,
 	"totp_secret_enc" "bytea",
 	"totp_enabled" boolean DEFAULT false NOT NULL,
@@ -138,8 +141,10 @@ ALTER TABLE "record_entries" ADD CONSTRAINT "record_entries_user_id_users_id_fk"
 ALTER TABLE "record_entries" ADD CONSTRAINT "record_entries_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "record_entries" ADD CONSTRAINT "record_entries_appointment_id_appointments_id_fk" FOREIGN KEY ("appointment_id") REFERENCES "public"."appointments"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "appointment_series_patient_idx" ON "appointment_series" USING btree ("patient_id");--> statement-breakpoint
 CREATE INDEX "appointments_user_starts_idx" ON "appointments" USING btree ("user_id","starts_at");--> statement-breakpoint
-CREATE INDEX "appointments_patient_idx" ON "appointments" USING btree ("patient_id");--> statement-breakpoint
+CREATE INDEX "appointments_patient_idx" ON "appointments" USING btree ("patient_id","starts_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "appointments_series_original_uq" ON "appointments" USING btree ("series_id","original_starts_at");--> statement-breakpoint
 CREATE INDEX "audit_logs_user_idx" ON "audit_logs" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "charges_user_service_idx" ON "charges" USING btree ("user_id","service_date");--> statement-breakpoint
 CREATE UNIQUE INDEX "charges_appointment_uq" ON "charges" USING btree ("appointment_id");--> statement-breakpoint

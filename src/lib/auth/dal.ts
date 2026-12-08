@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { getSession } from "./session";
 
-export type CurrentUser = { id: string; name: string; email: string; crp: string | null };
+export type CurrentUser = { id: string; name: string; email: string; crp: string | null; timezone: string };
 
 /**
  * Camada de acesso: toda página/ação protegida chama `requireUser()`.
@@ -21,6 +21,7 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
       name: schema.users.name,
       email: schema.users.email,
       crp: schema.users.crp,
+      timezone: schema.users.timezone,
       totpEnabled: schema.users.totpEnabled,
     })
     .from(schema.users)
@@ -29,7 +30,7 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
   if (!user) redirect("/entrar");
   if (!user.totpEnabled) redirect("/seguranca/configurar-2fa");
   if (!session.mfaVerified) redirect("/entrar/verificacao");
-  return { id: user.id, name: user.name, email: user.email, crp: user.crp };
+  return { id: user.id, name: user.name, email: user.email, crp: user.crp, timezone: user.timezone };
 });
 
 /** Para as telas do fluxo de login: sessão parcial (senha ok, 2º fator pendente). */

@@ -159,5 +159,4 @@ export const ctx = {
   patientDocument: (patientId: string) => `patient:${patientId}:document`,
   patientNotes: (patientId: string) => `patient:${patientId}:notes`,
   recordContent: (patientId: string, entryId: string) => `record:${patientId}:${entryId}`,
-  recordAudio: (patientId: string, entryId: string) => `audio:${patientId}:${entryId}`,
 };

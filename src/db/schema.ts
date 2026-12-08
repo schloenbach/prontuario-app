@@ -11,6 +11,7 @@ import {
   pgTable,
   smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -39,6 +40,8 @@ export const users = pgTable("users", {
   email: text("email").notNull(),
   /** Registro profissional (CRP), exibido em relatórios/recibos */
   crp: text("crp"),
+  /** Fuso usado para gerar a agenda (horários fixos são em hora local) */
+  timezone: text("timezone").notNull().default("America/Sao_Paulo"),
   passwordHash: text("password_hash").notNull(),
   /** Segredo TOTP, criptografado */
   totpSecretEnc: bytea("totp_secret_enc"),
@@ -86,8 +89,13 @@ export const patients = pgTable("patients", {
   startDate: date("start_date"),
   /** Dia do mês de vencimento (1-31) */
   paymentDay: smallint("payment_day"),
-  /** Valor padrão da sessão em centavos */
+  /** Valor da sessão em centavos (cobrança por sessão) */
   sessionPriceCents: integer("session_price_cents"),
+  /** Duração padrão das sessões */
+  sessionDurationMin: smallint("session_duration_min").notNull().default(50),
+  /** Atendimento online por padrão, e link fixo da chamada */
+  online: boolean("online").notNull().default(false),
+  meetingUrl: text("meeting_url"),
   phone: text("phone"),
   email: text("email"),
   /** Contato de emergência e observações administrativas, criptografados */
@@ -106,25 +114,30 @@ export const patients = pgTable("patients", {
 // Agenda
 // ---------------------------------------------------------------------------
 
-export const recurrenceFrequency = pgEnum("recurrence_frequency", ["weekly", "biweekly", "monthly"]);
-
-/** Regra de recorrência. As sessões individuais são geradas em `appointments`. */
+/**
+ * Horário fixo do paciente (ex.: toda terça às 14h). As sessões concretas são
+ * geradas em `appointments` aos poucos (até `generatedUntil`), e cada uma pode
+ * ser alterada individualmente sem afetar a regra.
+ */
 export const appointmentSeries = pgTable("appointment_series", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull().references(() => users.id),
   patientId: uuid("patient_id").notNull().references(() => patients.id),
-  frequency: recurrenceFrequency("frequency").notNull(),
-  /** Primeira sessão (data + hora local) */
-  firstStartsAt: timestamp("first_starts_at", { withTimezone: true }).notNull(),
+  /** 1 = semanal, 2 = quinzenal, 4 = mensal (a cada 4 semanas) */
+  intervalWeeks: smallint("interval_weeks").notNull().default(1),
+  /** Data da primeira sessão; o dia da semana da regra é o desta data */
+  startsOn: date("starts_on").notNull(),
+  /** Hora local, no fuso do profissional */
+  startTime: time("start_time").notNull(),
   durationMin: smallint("duration_min").notNull().default(50),
-  /** Quantidade total de sessões, ou nulo se usar `endsOn` */
-  occurrences: smallint("occurrences"),
+  /** Limite opcional: data final e/ou quantidade de sessões */
   endsOn: date("ends_on"),
-  priceCents: integer("price_cents"),
-  online: boolean("online").notNull().default(false),
-  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  occurrences: smallint("occurrences"),
+  /** Até que data as sessões já foram geradas */
+  generatedUntil: date("generated_until"),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
   createdAt: createdAt(),
-});
+}, (t) => [index("appointment_series_patient_idx").on(t.patientId)]);
 
 export const appointmentStatus = pgEnum("appointment_status", [
   "scheduled",
@@ -138,11 +151,16 @@ export const appointments = pgTable("appointments", {
   userId: uuid("user_id").notNull().references(() => users.id),
   patientId: uuid("patient_id").notNull().references(() => patients.id),
   seriesId: uuid("series_id").references(() => appointmentSeries.id),
+  /** Horário original previsto pela regra (evita gerar a mesma sessão duas vezes) */
+  originalStartsAt: timestamp("original_starts_at", { withTimezone: true }),
+  /** Alterada manualmente: não é sobrescrita quando a regra muda */
+  rescheduled: boolean("rescheduled").notNull().default(false),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   durationMin: smallint("duration_min").notNull().default(50),
   status: appointmentStatus("status").notNull().default("scheduled"),
-  /** Em caso de falta: cobrar ou não */
+  /** Em caso de falta ou desmarcação: cobrar ou não */
   chargeOnMiss: boolean("charge_on_miss"),
+  attendanceMarkedAt: timestamp("attendance_marked_at", { withTimezone: true }),
   priceCents: integer("price_cents"),
   online: boolean("online").notNull().default(false),
   meetingUrl: text("meeting_url"),
@@ -150,7 +168,8 @@ export const appointments = pgTable("appointments", {
   updatedAt: updatedAt(),
 }, (t) => [
   index("appointments_user_starts_idx").on(t.userId, t.startsAt),
-  index("appointments_patient_idx").on(t.patientId),
+  index("appointments_patient_idx").on(t.patientId, t.startsAt),
+  uniqueIndex("appointments_series_original_uq").on(t.seriesId, t.originalStartsAt),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -186,7 +205,8 @@ export const charges = pgTable("charges", {
 // Prontuário (append-only: correções são novas entradas, nunca edição)
 // ---------------------------------------------------------------------------
 
-export const recordEntryKind = pgEnum("record_entry_kind", ["text", "audio"]);
+/** Origem do texto: digitado ou transcrito de áudio */
+export const recordEntryKind = pgEnum("record_entry_kind", ["typed", "transcribed"]);
 
 export const recordEntries = pgTable("record_entries", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -196,12 +216,8 @@ export const recordEntries = pgTable("record_entries", {
   kind: recordEntryKind("kind").notNull(),
   /** Data a que o registro se refere (normalmente a data da sessão) */
   entryDate: date("entry_date").notNull(),
-  /** Texto (ou transcrição/nota do áudio), criptografado */
-  contentEnc: bytea("content_enc"),
-  /** Chave do objeto de áudio (já criptografado) no storage */
-  audioKey: text("audio_key"),
-  audioMime: text("audio_mime"),
-  audioDurationSec: integer("audio_duration_sec"),
+  /** Texto da evolução, criptografado. O áudio só é usado para transcrição e não é guardado. */
+  contentEnc: bytea("content_enc").notNull(),
   /** Entrada que esta corrige, se houver */
   amendsId: uuid("amends_id"),
   createdAt: createdAt(),

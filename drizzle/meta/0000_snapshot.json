@@ -1,5 +1,5 @@
 {
-  "id": "14fd33f5-cb8d-44d4-8276-661d541bb346",
+  "id": "4e5ca18b-3851-437e-9eb6-d6f18b4f8a10",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -27,16 +27,22 @@
           "primaryKey": false,
           "notNull": true
         },
-        "frequency": {
-          "name": "frequency",
-          "type": "recurrence_frequency",
-          "typeSchema": "public",
+        "interval_weeks": {
+          "name": "interval_weeks",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
           "primaryKey": false,
           "notNull": true
         },
-        "first_starts_at": {
-          "name": "first_starts_at",
-          "type": "timestamp with time zone",
+        "start_time": {
+          "name": "start_time",
+          "type": "time",
           "primaryKey": false,
           "notNull": true
         },
@@ -47,33 +53,26 @@
           "notNull": true,
           "default": 50
         },
-        "occurrences": {
-          "name": "occurrences",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "ends_on": {
           "name": "ends_on",
           "type": "date",
           "primaryKey": false,
           "notNull": false
         },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
+        "occurrences": {
+          "name": "occurrences",
+          "type": "smallint",
           "primaryKey": false,
           "notNull": false
         },
-        "online": {
-          "name": "online",
-          "type": "boolean",
+        "generated_until": {
+          "name": "generated_until",
+          "type": "date",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": false
         },
-        "cancelled_at": {
-          "name": "cancelled_at",
+        "ended_at": {
+          "name": "ended_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -86,7 +85,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "appointment_series_patient_idx": {
+          "name": "appointment_series_patient_idx",
+          "columns": [
+            {
+              "expression": "patient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "appointment_series_user_id_users_id_fk": {
           "name": "appointment_series_user_id_users_id_fk",
@@ -150,6 +165,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "original_starts_at": {
+          "name": "original_starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rescheduled": {
+          "name": "rescheduled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "starts_at": {
           "name": "starts_at",
           "type": "timestamp with time zone",
@@ -174,6 +202,12 @@
         "charge_on_miss": {
           "name": "charge_on_miss",
           "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attendance_marked_at": {
+          "name": "attendance_marked_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -241,9 +275,36 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "appointments_series_original_uq": {
+          "name": "appointments_series_original_uq",
+          "columns": [
+            {
+              "expression": "series_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "original_starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -625,6 +686,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "session_duration_min": {
+          "name": "session_duration_min",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 50
+        },
+        "online": {
+          "name": "online",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "meeting_url": {
+          "name": "meeting_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "phone": {
           "name": "phone",
           "type": "text",
@@ -777,25 +858,7 @@
           "name": "content_enc",
           "type": "bytea",
           "primaryKey": false,
-          "notNull": false
-        },
-        "audio_key": {
-          "name": "audio_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "audio_mime": {
-          "name": "audio_mime",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "audio_duration_sec": {
-          "name": "audio_duration_sec",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "amends_id": {
           "name": "amends_id",
@@ -1011,6 +1074,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'America/Sao_Paulo'"
+        },
         "password_hash": {
           "name": "password_hash",
           "type": "text",
@@ -1129,17 +1199,8 @@
       "name": "record_entry_kind",
       "schema": "public",
       "values": [
-        "text",
-        "audio"
-      ]
-    },
-    "public.recurrence_frequency": {
-      "name": "recurrence_frequency",
-      "schema": "public",
-      "values": [
-        "weekly",
-        "biweekly",
-        "monthly"
+        "typed",
+        "transcribed"
       ]
     }
   },

@@ -20,7 +20,10 @@ export type AuditAction =
   | "patient.export"
   | "record.view"
   | "record.create"
-  | "record.audio_play";
+  | "appointment.create"
+  | "appointment.update"
+  | "appointment.attendance"
+  | "charge.update";
 
 /** Registra quem fez o quê. Nunca inclua conteúdo clínico em `meta`. */
 export async function audit(
