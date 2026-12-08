@@ -157,7 +157,7 @@ export function AppointmentCard({
           Remarcar / editar
         </button>
         {showPatient && (
-          <Link href={`/pacientes/${appt.patientId}#prontuario`} className="text-muted hover:text-foreground">
+          <Link href={`/pacientes/${appt.patientId}/prontuario?sessao=${appt.id}`} className="text-muted hover:text-foreground">
             Prontuário
           </Link>
         )}

@@ -20,6 +20,8 @@ export type AuditAction =
   | "patient.export"
   | "record.view"
   | "record.create"
+  | "record.amend"
+  | "record.transcribe"
   | "appointment.create"
   | "appointment.update"
   | "appointment.attendance"

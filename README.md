@@ -9,8 +9,11 @@ Sistema de prontuário, agenda e financeiro para psicólogos. Piloto.
   mestra fica fora do banco.
 - **Verificação em duas etapas obrigatória** (TOTP + códigos de recuperação).
 - **Auditoria**: acessos e alterações relevantes ficam em `audit_logs`, sem conteúdo clínico.
-- **Prontuário append-only**: nada é apagado ou editado; correções são novas entradas. A retenção mínima é de 5 anos
-  (Resolução CFP 001/2009).
+- **Prontuário append-only**: nada é apagado ou editado; correções são novas entradas. Um trigger no banco recusa
+  UPDATE/DELETE/TRUNCATE em `record_entries`. A retenção mínima é de 5 anos (Resolução CFP 001/2009).
+- **Ditado sem guardar áudio**: o navegador envia PCM 16 kHz em pedaços de 1 s para o servidor, que repassa em
+  streaming ao Amazon Transcribe (`TRANSCRIBE_PROVIDER=aws`). O áudio só existe em memória durante o ditado; apenas o
+  texto revisado é salvo (criptografado). Em desenvolvimento, `TRANSCRIBE_PROVIDER=dev` simula a transcrição.
 
 ## Rodando localmente
 

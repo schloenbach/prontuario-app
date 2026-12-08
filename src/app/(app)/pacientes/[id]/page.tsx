@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { ensureAppointmentsUntil, listAppointments } from "@/lib/data/agenda";
 import { getPatient, listActiveSchedules } from "@/lib/data/patients";
+import { recordSummary } from "@/lib/data/records";
 import { ageFrom, formatCpf, formatDate, formatMoney, formatTime, INTERVAL_LABEL, WEEKDAYS } from "@/lib/format";
 import { addDays, localToInstant, todayIn, weekdayOf } from "@/lib/schedule";
 
@@ -25,7 +26,7 @@ export default async function PatientPage({ params }: PageProps<"/pacientes/[id]
   const today = todayIn(tz);
   await ensureAppointmentsUntil(user.id, tz, addDays(today, 28));
   const now = new Date();
-  const [schedules, upcoming, past, [balance]] = await Promise.all([
+  const [schedules, upcoming, past, [balance], records] = await Promise.all([
     listActiveSchedules(user.id, id),
     listAppointments(user.id, now, localToInstant(addDays(today, 29), "00:00", tz), { patientId: id }),
     listAppointments(user.id, localToInstant(addDays(today, -90), "00:00", tz), now, { patientId: id }),
@@ -36,6 +37,7 @@ export default async function PatientPage({ params }: PageProps<"/pacientes/[id]
       })
       .from(schema.charges)
       .where(and(eq(schema.charges.userId, user.id), eq(schema.charges.patientId, id))),
+    recordSummary(user.id, id),
   ]);
 
   const age = ageFrom(patient.birthDate, today);
@@ -100,8 +102,18 @@ export default async function PatientPage({ params }: PageProps<"/pacientes/[id]
 
       <section id="prontuario" className="flex flex-col gap-2">
         <h2 className="font-semibold">Prontuário</h2>
-        <Card>
-          <p className="text-sm text-muted">Registro de evoluções (texto e ditado por voz) — próxima etapa.</p>
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            {records.count
+              ? `${records.count} ${records.count === 1 ? "registro" : "registros"} · último em ${formatDate(records.last)}`
+              : "Nenhum registro ainda."}
+          </p>
+          <Link
+            href={`/pacientes/${id}/prontuario`}
+            className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+          >
+            Abrir prontuário
+          </Link>
         </Card>
       </section>
 
