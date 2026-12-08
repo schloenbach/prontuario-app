@@ -16,6 +16,12 @@ variable "github_repository" {
   default     = "schloenbach/prontuario-app"
 }
 
+variable "github_repository_ids" {
+  description = "O mesmo repositório no formato com IDs imutáveis (dono@id/repo@id), usado pelo GitHub no token OIDC."
+  type        = string
+  default     = "schloenbach@315928522/prontuario-app@1488632633"
+}
+
 variable "instance_type" {
   description = "Tipo da instância (Graviton/arm64)."
   type        = string

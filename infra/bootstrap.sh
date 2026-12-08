@@ -14,6 +14,8 @@ set -euo pipefail
 REGION="sa-east-1"
 NAME="prontuario"
 REPO="schloenbach/prontuario-app"
+# O GitHub identifica o repositório com IDs imutáveis no token OIDC (dono@id/repo@id)
+REPO_IDS="schloenbach@315928522/prontuario-app@1488632633"
 PREFIX="/prontuario"
 export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
 
@@ -57,7 +59,10 @@ TRUST=$(cat <<JSON
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:$REPO:environment:producao"
+        "token.actions.githubusercontent.com:sub": [
+          "repo:$REPO_IDS:environment:producao",
+          "repo:$REPO:environment:producao"
+        ]
       }
     }
   }]
