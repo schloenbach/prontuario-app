@@ -42,7 +42,10 @@ export const users = pgTable("users", {
   crp: text("crp"),
   /** Fuso usado para gerar a agenda (horários fixos são em hora local) */
   timezone: text("timezone").notNull().default("America/Sao_Paulo"),
-  passwordHash: text("password_hash").notNull(),
+  /** Vazio para contas que entram só pelo Google */
+  passwordHash: text("password_hash"),
+  /** Identificador estável da conta Google vinculada (declaração "sub") */
+  googleSub: text("google_sub"),
   /** Segredo TOTP, criptografado */
   totpSecretEnc: bytea("totp_secret_enc"),
   totpEnabled: boolean("totp_enabled").notNull().default(false),
@@ -54,7 +57,10 @@ export const users = pgTable("users", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
+}, (t) => [
+  uniqueIndex("users_email_uq").on(sql`lower(${t.email})`),
+  uniqueIndex("users_google_sub_uq").on(t.googleSub),
+]);
 
 export const sessions = pgTable("sessions", {
   /** SHA-256 do token do cookie: o token em si nunca é salvo */

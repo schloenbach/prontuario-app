@@ -15,6 +15,13 @@
       "when": 1796744716173,
       "tag": "0001_record_entries_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796753623359,
+      "tag": "0002_google_login",
+      "breakpoints": true
     }
   ]
 }

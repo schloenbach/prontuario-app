@@ -8,7 +8,9 @@ import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requirePendingSession, requireUser } from "@/lib/auth/dal";
 import { getDummyHash, hashPassword, PASSWORD_MIN_LENGTH, verifyPassword } from "@/lib/auth/password";
-import { createSession, destroySession, getSession, upgradeSessionAfterMfa } from "@/lib/auth/session";
+import { GOOGLE_SIGNUP_CONTEXT, GOOGLE_SIGNUP_COOKIE, type GoogleIdentity } from "@/lib/auth/google";
+import { beginSession } from "@/lib/auth/login";
+import { destroySession, getSession, upgradeSessionAfterMfa } from "@/lib/auth/session";
 import {
   generateRecoveryCodes,
   hashRecoveryCodes,
@@ -16,6 +18,7 @@ import {
   verifyTotp,
 } from "@/lib/auth/totp";
 import { ctx, decryptString } from "@/lib/crypto";
+import { cookies } from "next/headers";
 
 const { users, sessions } = schema;
 
@@ -81,8 +84,61 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     .returning({ id: users.id });
 
   await audit("auth.signup", { userId: user.id });
-  await createSession(user.id, false);
-  redirect("/seguranca/configurar-2fa");
+  redirect(await beginSession({ id: user.id, totpEnabled: false }, "password"));
+}
+
+// ---------------------------------------------------------------------------
+// Cadastro pelo Google (depois de voltar do Google sem conta existente)
+// ---------------------------------------------------------------------------
+
+/** Lê a identidade Google guardada (criptografada) no cookie temporário do cadastro. */
+export async function readPendingGoogleSignup(): Promise<GoogleIdentity | null> {
+  const raw = (await cookies()).get(GOOGLE_SIGNUP_COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(decryptString(Buffer.from(raw, "base64url"), GOOGLE_SIGNUP_CONTEXT)) as GoogleIdentity & { exp: number };
+    if (data.exp < Date.now()) return null;
+    return { sub: data.sub, email: data.email, name: data.name };
+  } catch {
+    return null; // cookie adulterado, expirado ou de outra chave
+  }
+}
+
+const googleSignupSchema = z.object({
+  name: z.string().trim().min(2, "Informe seu nome"),
+  crp: z.string().trim().max(30).optional(),
+  invite: z.string().trim(),
+});
+
+export async function signupWithGoogle(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = keepValues(formData, ["name", "crp", "invite"]);
+  const identity = await readPendingGoogleSignup();
+  if (!identity) return { error: "O tempo para concluir o cadastro acabou. Entre com o Google de novo." };
+
+  const parsed = googleSignupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  const { name, crp, invite } = parsed.data;
+
+  const expected = process.env.SIGNUP_INVITE_CODE;
+  if (!expected || !safeEqual(invite, expected)) {
+    return { fieldErrors: { invite: ["Código de convite inválido"] }, values };
+  }
+
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(sql`lower(${users.email})`, identity.email))
+    .limit(1);
+  if (existing) return { error: "Já existe uma conta com este e-mail. Volte e entre com o Google." };
+
+  const [user] = await db
+    .insert(users)
+    .values({ name, email: identity.email, crp: crp || null, googleSub: identity.sub })
+    .returning({ id: users.id });
+
+  (await cookies()).delete(GOOGLE_SIGNUP_COOKIE);
+  await audit("auth.signup", { userId: user.id, meta: { via: "google" } });
+  redirect(await beginSession({ id: user.id, totpEnabled: false }, "google"));
 }
 
 // ---------------------------------------------------------------------------
@@ -114,6 +170,13 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     return { error: "Muitas tentativas. Tente novamente em alguns minutos.", values };
   }
 
+  if (!user.passwordHash) {
+    // Conta criada pelo Google: não tem senha
+    await verifyPassword(await getDummyHash(), password);
+    await audit("auth.login_failed", { userId: user.id, meta: { reason: "no_password" } });
+    return { error: "Esta conta entra pelo Google. Use o botão “Entrar com Google”.", values };
+  }
+
   if (!(await verifyPassword(user.passwordHash, password))) {
     const failures = user.failedLoginCount + 1;
     const lock = failures >= MAX_LOGIN_FAILURES;
@@ -129,8 +192,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   }
 
   await db.update(users).set({ failedLoginCount: 0, lockedUntil: null }).where(eq(users.id, user.id));
-  await createSession(user.id, false);
-  redirect(user.totpEnabled ? "/entrar/verificacao" : "/seguranca/configurar-2fa");
+  redirect(await beginSession(user, "password"));
 }
 
 // ---------------------------------------------------------------------------

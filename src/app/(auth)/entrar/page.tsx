@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GoogleButton } from "@/components/auth/google-button";
 import { Alert, Card } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
@@ -10,6 +11,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/entrar">) 
       {motivo === "tentativas" && (
         <Alert>Muitas tentativas de verificação. Entre novamente.</Alert>
       )}
+      {motivo === "google" && <Alert>Não foi possível entrar com o Google. Tente novamente.</Alert>}
+      {motivo === "bloqueado" && <Alert>Muitas tentativas. Tente novamente em alguns minutos.</Alert>}
+      <GoogleButton />
       <LoginForm />
       <p className="text-center text-sm text-muted">
         Recebeu um convite?{" "}

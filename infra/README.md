@@ -70,6 +70,26 @@ converte a conta do Free Plan para o plano pago (os créditos continuam valendo)
 
 O áudio nunca é gravado: vai direto do navegador para o Transcribe e só o texto é salvo.
 
+## Login com Google
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto e configure a
+   **tela de consentimento OAuth** (tipo *Externo*, escopos padrão: e-mail e perfil).
+2. Em **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**, adicione o URI de
+   redirecionamento `https://<endereço do app>/api/auth/google/callback`.
+3. No CloudShell, grave o ID e o segredo e rode *Testes e deploy*:
+   ```bash
+   aws ssm put-parameter --region sa-east-1 --name /prontuario/google_client_id --type SecureString --value "<id>"
+   aws ssm put-parameter --region sa-east-1 --name /prontuario/google_client_secret --type SecureString --value "<segredo>"
+   ```
+O botão "Entrar com Google" só aparece quando os dois parâmetros existem. Quem não tem conta passa
+pelo cadastro com o código de convite. Ao trocar de domínio, atualize o URI no Google.
+
+## Verificação em duas etapas
+
+Obrigatória por padrão. Durante os testes com dados fictícios dá para deixá-la opcional:
+`/prontuario/mfa_required = false` (e rodar o deploy). Volte para `true` antes de usar dados reais.
+O login com Google não pede o app autenticador (conta com a segurança da conta Google).
+
 ## Operação
 
 Entre no servidor pelo Session Manager e use `sudo -i`:

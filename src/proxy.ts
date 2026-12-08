@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/entrar", "/cadastro", "/api/saude"];
+const PUBLIC_PATHS = ["/entrar", "/cadastro", "/api/saude", "/api/auth"];
 const SESSION_COOKIES = ["session", "__Host-session"];
 
 /**

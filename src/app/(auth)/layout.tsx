@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </div>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>{children}</Suspense>
         <p className="mt-6 text-center text-xs text-muted">
-          Dados criptografados · Verificação em duas etapas · Em conformidade com a LGPD
+          Dados criptografados · Acesso protegido · Em conformidade com a LGPD
         </p>
       </div>
     </main>

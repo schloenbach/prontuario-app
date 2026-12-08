@@ -13,6 +13,8 @@ export type AuditAction =
   | "auth.recovery_code_used"
   | "auth.recovery_codes_generated"
   | "auth.logout"
+  | "auth.google_linked"
+  | "auth.google_failed"
   | "patient.create"
   | "patient.update"
   | "patient.view"

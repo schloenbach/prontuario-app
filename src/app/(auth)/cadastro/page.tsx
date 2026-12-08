@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GoogleButton } from "@/components/auth/google-button";
 import { Card } from "@/components/ui";
 import { SignupForm } from "./signup-form";
 
@@ -9,6 +10,7 @@ export default function SignupPage() {
         <h1 className="text-lg font-semibold">Criar conta</h1>
         <p className="mt-1 text-sm text-muted">Acesso por convite durante o piloto.</p>
       </div>
+      <GoogleButton label="Criar conta com Google" />
       <SignupForm />
       <p className="text-center text-sm text-muted">
         Já tem conta?{" "}

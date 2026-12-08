@@ -29,8 +29,8 @@ export default async function SetupMfaPage() {
       <div>
         <h1 className="text-lg font-semibold">Ative a verificação em duas etapas</h1>
         <p className="mt-1 text-sm text-muted">
-          Obrigatória para proteger os dados dos seus pacientes. Use o Google Authenticator, Microsoft
-          Authenticator, Authy ou o gerenciador de senhas do celular.
+          Protege os dados dos seus pacientes mesmo se alguém descobrir sua senha. Use o app Senhas do
+          iPhone, Google Authenticator, Microsoft Authenticator ou Authy.
         </p>
       </div>
       <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm">

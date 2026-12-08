@@ -9,7 +9,7 @@ export type CurrentUser = { id: string; name: string; email: string; crp: string
 
 /**
  * Camada de acesso: toda página/ação protegida chama `requireUser()`.
- * Garante sessão válida + 2º fator verificado. O proxy faz só um
+ * Garante sessão válida e login concluído (2º fator, quando exigido). O proxy faz só um
  * redirecionamento otimista; a verificação real é esta.
  */
 export const requireUser = cache(async (): Promise<CurrentUser> => {
@@ -41,7 +41,8 @@ async function resolveUser(
     .from(schema.users)
     .where(eq(schema.users.id, session.userId))
     .limit(1);
-  if (!user || !user.totpEnabled || !session.mfaVerified) {
+  // Sessão completa = login concluído (o 2º fator, quando exigido, é decidido em beginSession)
+  if (!user || !session.mfaVerified) {
     if (!redirectOnFail) return null;
     if (!user) redirect("/entrar");
     if (!user.totpEnabled) redirect("/seguranca/configurar-2fa");
