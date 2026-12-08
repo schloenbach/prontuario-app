@@ -23,7 +23,7 @@ async function UserMenu() {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-10 print:hidden border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link href="/painel" className="font-semibold text-primary">
             Prontuário
@@ -40,11 +40,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:pb-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:pb-6 print:p-0">
         <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-surface" />}>{children}</Suspense>
       </main>
       {/* Navegação inferior no celular */}
-      <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-border bg-surface sm:hidden">
+      <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-border bg-surface sm:hidden print:hidden">
         {nav.map((n) => (
           <Link key={n.href} href={n.href} className="py-3 text-center text-xs font-medium">
             {n.label}

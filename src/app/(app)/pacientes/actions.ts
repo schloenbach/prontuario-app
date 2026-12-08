@@ -25,12 +25,14 @@ export type PatientFormState =
 const optionalDate = z
   .string()
   .trim()
+  .default("")
   .transform((v) => v || null)
   .refine((v) => v == null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Data inválida");
 
 const optionalText = z
   .string()
   .trim()
+  .default("")
   .transform((v) => v || null);
 
 const patientSchema = z.object({
@@ -39,6 +41,7 @@ const patientSchema = z.object({
   document: z
     .string()
     .trim()
+    .default("")
     .transform((v) => (v ? onlyDigits(v) : null))
     .refine((v) => v == null || isValidCpf(v), "CPF inválido"),
   birthDate: optionalDate,
@@ -47,16 +50,19 @@ const patientSchema = z.object({
   email: z
     .string()
     .trim()
+    .default("")
     .transform((v) => v || null)
     .refine((v) => v == null || z.email().safeParse(v).success, "E-mail inválido"),
   sessionPrice: z
     .string()
     .trim()
+    .default("")
     .transform((v) => (v ? parseMoney(v) : null))
     .refine((v) => v !== undefined, "Valor inválido"),
   paymentDay: z
     .string()
     .trim()
+    .default("")
     .transform((v) => (v ? Number(v) : null))
     .refine((v) => v == null || (Number.isInteger(v) && v >= 1 && v <= 31), "Dia entre 1 e 31"),
   sessionDurationMin: z.coerce.number().int().min(10).max(240),
@@ -64,6 +70,7 @@ const patientSchema = z.object({
   meetingUrl: z
     .string()
     .trim()
+    .default("")
     .transform((v) => v || null)
     .refine((v) => v == null || /^https:\/\//.test(v), "Use um link https://"),
   notes: optionalText,
@@ -107,7 +114,7 @@ export async function savePatient(_prev: PatientFormState, formData: FormData): 
   const user = await requireUser();
   const parsed = patientSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    return { error: "Confira os campos destacados", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+    return { error: parsed.error.issues[0].message, fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
   const d = parsed.data;
   if (d.sessionPrice === null && formData.get("sessionPrice")) {

@@ -45,11 +45,12 @@ const appointmentSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Horário inválido"),
   durationMin: z.coerce.number().int().min(10).max(240),
-  price: z.string().trim(),
+  price: z.string().trim().default(""),
   online: z.string().optional().transform((v) => v === "on"),
   meetingUrl: z
     .string()
     .trim()
+    .default("")
     .transform((v) => v || null)
     .refine((v) => v == null || /^https:\/\//.test(v), "Use um link https://"),
 });

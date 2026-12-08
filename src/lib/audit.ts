@@ -23,7 +23,8 @@ export type AuditAction =
   | "appointment.create"
   | "appointment.update"
   | "appointment.attendance"
-  | "charge.update";
+  | "charge.update"
+  | "finance.report";
 
 /** Registra quem fez o quê. Nunca inclua conteúdo clínico em `meta`. */
 export async function audit(
