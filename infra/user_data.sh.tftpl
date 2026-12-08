@@ -1,0 +1,148 @@
+#!/bin/bash
+# Preparação do servidor (roda uma vez, no primeiro boot). A aplicação é publicada depois
+# pelo GitHub Actions, que chama /usr/local/bin/prontuario-deploy via SSM.
+set -euxo pipefail
+exec > >(tee -a /var/log/prontuario-setup.log) 2>&1
+
+# ---------- Configuração ----------
+cat > /etc/prontuario.conf <<'CONF'
+REGION="${region}"
+PARAM_PREFIX="${param_prefix}"
+SITE_DOMAIN="${site_domain}"
+BACKUP_BUCKET="${backup_bucket}"
+ECR_REPOSITORY_URL="${ecr_repository_url}"
+CONF
+chmod 644 /etc/prontuario.conf
+
+# ---------- Pacotes ----------
+dnf install -y docker jq dnf-plugins-core
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /tmp/docker-compose \
+  "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-aarch64"
+echo "${compose_sha256_aarch64}  /tmp/docker-compose" | sha256sum -c -
+install -m 755 /tmp/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+rm -f /tmp/docker-compose
+
+# Logs do Docker com rotação
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'JSON'
+{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true }
+JSON
+
+# ---------- Swap (1 GB de RAM é pouco para Postgres + Node) ----------
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+fi
+swapon -a
+echo 'vm.swappiness=10' > /etc/sysctl.d/90-prontuario.conf
+sysctl --system >/dev/null
+
+# ---------- Disco de dados (Postgres) ----------
+VOL="${data_volume_id}"
+DEV="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$${VOL//-/}"
+for _ in $(seq 1 60); do [ -e "$DEV" ] && break; sleep 5; done
+[ -e "$DEV" ] || { echo "disco de dados $VOL não apareceu" >&2; exit 1; }
+blkid "$DEV" || mkfs.xfs -L prontuario-data "$DEV" # formata só se estiver vazio
+mkdir -p /var/lib/prontuario
+UUID=$(blkid -s UUID -o value "$DEV")
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /var/lib/prontuario xfs defaults,nofail 0 2" >> /etc/fstab
+systemctl daemon-reload
+mount -a
+mountpoint -q /var/lib/prontuario
+
+# O Docker só sobe depois do disco de dados montado
+mkdir -p /etc/systemd/system/docker.service.d
+cat > /etc/systemd/system/docker.service.d/prontuario.conf <<'UNIT'
+[Unit]
+RequiresMountsFor=/var/lib/prontuario
+UNIT
+systemctl daemon-reload
+systemctl enable --now docker
+
+mkdir -p /opt/prontuario
+chmod 700 /opt/prontuario
+
+# ---------- Deploy ----------
+cat > /usr/local/bin/prontuario-deploy <<'SCRIPT'
+#!/bin/bash
+# Uso: prontuario-deploy <repositório-ecr>:<tag>
+# Baixa a imagem, extrai os arquivos de deploy que vêm dentro dela e sobe a versão.
+set -euo pipefail
+source /etc/prontuario.conf
+IMAGE="$${1:?informe a imagem}"
+tag="$${IMAGE#"$ECR_REPOSITORY_URL:"}"
+[[ "$tag" != "$IMAGE" && "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "imagem não permitida: $IMAGE" >&2; exit 1; }
+aws ecr get-login-password --region "$REGION" |
+  docker login --username AWS --password-stdin "$${ECR_REPOSITORY_URL%%/*}" >/dev/null
+docker pull -q "$IMAGE"
+tmp=$(mktemp -d)
+cid=$(docker create "$IMAGE")
+docker cp "$cid:/app/deploy/." "$tmp/"
+docker rm "$cid" >/dev/null
+install -m 644 "$tmp/compose.yml" "$tmp/Caddyfile" /opt/prontuario/
+install -m 755 "$tmp/deploy.sh" "$tmp/backup.sh" "$tmp/restore.sh" /opt/prontuario/
+rm -rf "$tmp"
+exec /opt/prontuario/deploy.sh "$IMAGE"
+SCRIPT
+chmod 755 /usr/local/bin/prontuario-deploy
+
+# ---------- Backup diário (03:00 em Brasília) ----------
+cat > /etc/systemd/system/prontuario-backup.service <<'UNIT'
+[Unit]
+Description=Backup do Postgres do prontuario para o S3
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/opt/prontuario/backup.sh
+
+[Service]
+Type=oneshot
+ExecStart=/opt/prontuario/backup.sh
+UNIT
+cat > /etc/systemd/system/prontuario-backup.timer <<'UNIT'
+[Unit]
+Description=Backup diario do prontuario
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+# ---------- Atualizações de segurança (domingo, 04:00 em Brasília) ----------
+cat > /usr/local/bin/prontuario-updates <<'SCRIPT'
+#!/bin/bash
+set -uo pipefail
+dnf -y upgrade --releasever=latest --security
+dnf needs-restarting -r >/dev/null || systemctl reboot
+SCRIPT
+chmod 755 /usr/local/bin/prontuario-updates
+cat > /etc/systemd/system/prontuario-updates.service <<'UNIT'
+[Unit]
+Description=Atualizacoes de seguranca do sistema
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/prontuario-updates
+UNIT
+cat > /etc/systemd/system/prontuario-updates.timer <<'UNIT'
+[Unit]
+Description=Atualizacoes semanais de seguranca
+
+[Timer]
+OnCalendar=Sun *-*-* 07:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now prontuario-backup.timer prontuario-updates.timer
+
+echo "servidor pronto; aguardando o primeiro deploy"

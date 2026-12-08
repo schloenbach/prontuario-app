@@ -1,0 +1,6 @@
+# HTTPS automático (Let's Encrypt / ZeroSSL). Sem log de acesso: URLs não vão para disco.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header -Server
+	reverse_proxy app:3000
+}

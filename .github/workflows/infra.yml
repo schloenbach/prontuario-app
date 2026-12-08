@@ -1,0 +1,48 @@
+name: Infraestrutura
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "plan (só mostra) ou apply (aplica)"
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # O papel do Terraform na AWS só aceita este ambiente (proteja-o com aprovação, se quiser)
+    environment: producao
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/prontuario-github-infra
+          aws-region: sa-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+          terraform_wrapper: false
+
+      - run: terraform init -input=false -backend-config="bucket=prontuario-tfstate-${{ vars.AWS_ACCOUNT_ID }}"
+      - run: terraform fmt -check -recursive
+      - run: terraform plan -input=false -out=tfplan
+      - if: inputs.acao == 'apply'
+        run: terraform apply -input=false tfplan
+      - if: inputs.acao == 'apply'
+        run: terraform output

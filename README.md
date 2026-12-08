@@ -15,6 +15,11 @@ Sistema de prontuário, agenda e financeiro para psicólogos. Piloto.
   streaming ao Amazon Transcribe (`TRANSCRIBE_PROVIDER=aws`). O áudio só existe em memória durante o ditado; apenas o
   texto revisado é salvo (criptografado). Em desenvolvimento, `TRANSCRIBE_PROVIDER=dev` simula a transcrição.
 
+## Produção
+
+AWS (São Paulo), um servidor com Docker Compose; passo a passo, custos e operação em
+[`infra/README.md`](infra/README.md).
+
 ## Rodando localmente
 
 Requisitos: Node 22+, Docker.
