@@ -77,7 +77,7 @@ jobs:
           [ "$INSTANCE" != "None" ] || { echo "instância não encontrada"; exit 1; }
           CMD=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
             --comment "deploy ${GITHUB_SHA::7}" --timeout-seconds 120 \
-            --parameters "$(jq -nc --arg i "$IMAGE" '{commands: ["/usr/local/bin/prontuario-deploy \($i)"], executionTimeout: ["900"]}')" \
+            --parameters "$(jq -nc --arg i "$IMAGE" '{commands: ["cloud-init status --wait >/dev/null || { echo \"preparação do servidor falhou:\"; tail -n 60 /var/log/prontuario-setup.log; exit 1; }", "/usr/local/bin/prontuario-deploy \($i)"], executionTimeout: ["1200"]}')" \
             --query Command.CommandId --output text)
           echo "comando $CMD em $INSTANCE"
           for _ in $(seq 1 120); do
