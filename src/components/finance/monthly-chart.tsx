@@ -7,12 +7,11 @@ type Point = { month: string; label: string; paid: number; pending: number };
 
 /*
  * Colunas empilhadas por mês: Recebido (base) + A receber (topo).
- * Cores: slots 1 e 2 da paleta categórica validada (azul / laranja).
- * O laranja fica abaixo de 3:1 no fundo claro → tabela de dados sempre disponível.
+ * Cores: primária da marca + âmbar (validadas: CVD, visão normal e contraste ≥ 3:1 no branco).
  */
 const SERIES = [
-  { key: "paid", label: "Recebido", color: "#257de0" },
-  { key: "pending", label: "A receber", color: "#f47230" },
+  { key: "paid", label: "Recebido", color: "#4B3FE0" },
+  { key: "pending", label: "A receber", color: "#C27C0E" },
 ] as const;
 
 const H = 180; // altura da área de plotagem

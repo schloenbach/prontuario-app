@@ -15,7 +15,7 @@ export function Button({
         "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         "disabled:cursor-not-allowed disabled:opacity-60",
-        variant === "primary" && "bg-primary text-primary-foreground hover:brightness-110",
+        variant === "primary" && "bg-primary text-primary-foreground hover:bg-primary-strong",
         variant === "secondary" && "border border-border bg-surface hover:bg-background",
         variant === "ghost" && "hover:bg-background",
         variant === "danger" && "bg-danger text-white hover:brightness-110",

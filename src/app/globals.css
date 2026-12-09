@@ -1,20 +1,24 @@
 @import "tailwindcss";
 
 /*
- * Tokens de marca: provisórios. Quando a identidade visual estiver pronta,
- * só estes valores precisam mudar.
+ * Marca "escuta" (caminho D · Frequência, marca v1).
+ * O verde-menta (sinal) só aparece sobre fundo escuro, nunca como texto no claro.
  */
 :root {
-  --background: #f7f7f5;
+  --background: #f4f5fa;
   --surface: #ffffff;
-  --foreground: #1c1c1a;
-  --muted: #6b6b66;
-  --border: #e4e4df;
-  --primary: #2f5d50;
+  --foreground: #12142a;
+  --muted: #585b70;
+  --border: #d4d6e3;
+  --primary: #4b3fe0;
+  --primary-strong: #3a2fc0;
   --primary-foreground: #ffffff;
-  --danger: #b42318;
-  --success: #1f7a4d;
-  --warning: #a15c07;
+  --lavender: #e7e4ff;
+  --night: #12142a;
+  --signal: #2fd3a0;
+  --danger: #a3423a;
+  --success: #1e7a5a;
+  --warning: #9a6412;
 }
 
 @theme inline {
@@ -24,15 +28,30 @@
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
   --color-primary-foreground: var(--primary-foreground);
+  --color-lavender: var(--lavender);
+  --color-night: var(--night);
+  --color-signal: var(--signal);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+a:not([class]) {
+  color: var(--primary);
 }
