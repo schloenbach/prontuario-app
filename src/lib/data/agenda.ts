@@ -285,9 +285,14 @@ export async function setAttendance(
 
     const shouldCharge = status === "attended" || ((status === "missed" || status === "cancelled") && charge === true);
     const [existing] = await tx.select().from(charges).where(eq(charges.appointmentId, a.id)).limit(1);
+    // Valores já abatidos desta sessão por pagamentos parciais
+    const partials = existing
+      ? await tx.select({ amountCents: charges.amountCents }).from(charges).where(eq(charges.partialOf, existing.id))
+      : [];
+    const partiallyPaid = partials.reduce((sum, p) => sum + p.amountCents, 0);
 
     if (!shouldCharge && existing) {
-      if (existing.status === "paid") throw new ChargeAlreadyPaidError();
+      if (existing.status === "paid" || partials.length) throw new ChargeAlreadyPaidError();
       await tx.delete(charges).where(eq(charges.id, existing.id));
     }
 
@@ -301,7 +306,11 @@ export async function setAttendance(
       };
       if (existing) {
         // Não altera valor de cobrança já paga
-        if (existing.status !== "paid") await tx.update(charges).set(values).where(eq(charges.id, existing.id));
+        if (existing.status !== "paid")
+          await tx
+            .update(charges)
+            .set({ ...values, amountCents: Math.max(0, values.amountCents - partiallyPaid) })
+            .where(eq(charges.id, existing.id));
         else await tx.update(charges).set({ description: values.description }).where(eq(charges.id, existing.id));
       } else {
         await tx.insert(charges).values({ userId, patientId: a.patientId, appointmentId: a.id, ...values });

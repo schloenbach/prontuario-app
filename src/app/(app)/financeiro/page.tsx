@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ChargeList } from "@/components/finance/charge-list";
 import { ManualChargeButton } from "@/components/finance/manual-charge-button";
+import { RegisterPaymentButton } from "@/components/finance/register-payment-button";
 import { MonthlyChart } from "@/components/finance/monthly-chart";
 import { Card, cn, Icon, iconButtonClass, SectionLabel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
-import { addMonths, listCharges, monthLabel, monthlySeries, monthSummary, type ChargeFilter } from "@/lib/data/finance";
+import { addMonths, listCharges, groupOpenByPatient, listOpenCharges, monthLabel, monthlySeries, monthSummary, type ChargeFilter } from "@/lib/data/finance";
 import { patientOptions } from "@/lib/data/session-options";
 import { formatMoney } from "@/lib/format";
 import { todayIn } from "@/lib/schedule";
@@ -23,12 +24,14 @@ export default async function FinancePage({ searchParams }: PageProps<"/financei
   const month = typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : today.slice(0, 7);
   const filter = FILTERS.some((f) => f.key === sp.filtro) ? (sp.filtro as ChargeFilter) : "todos";
 
-  const [summary, series, charges, options] = await Promise.all([
+  const [summary, series, charges, options, open] = await Promise.all([
     monthSummary(user.id, month, today),
     monthlySeries(user.id, month),
     listCharges(user.id, month, filter, today),
     patientOptions(user.id),
+    listOpenCharges(user.id),
   ]);
+  const payable = groupOpenByPatient(open);
 
   const href = (m: string, f: ChargeFilter = filter) => `/financeiro?mes=${m}${f !== "todos" ? `&filtro=${f}` : ""}`;
 
@@ -59,6 +62,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/financei
           Relatório
         </Link>
         <ManualChargeButton patients={options} today={today} />
+        <RegisterPaymentButton patients={payable} today={today} label="Registrar pagamento" />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

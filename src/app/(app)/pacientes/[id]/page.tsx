@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { AppointmentCard } from "@/components/agenda/appointment-card";
 import { toAppointmentView } from "@/components/agenda/to-view";
 import { ChargeList } from "@/components/finance/charge-list";
+import { RegisterPaymentButton } from "@/components/finance/register-payment-button";
 import { Avatar, Card, cn, Icon, iconButtonClass, Pill, SectionLabel } from "@/components/ui";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { ensureAppointmentsUntil, listAppointments } from "@/lib/data/agenda";
-import { listPatientCharges } from "@/lib/data/finance";
+import { listOpenCharges, listPatientCharges } from "@/lib/data/finance";
 import { getPatient, listActiveSchedules } from "@/lib/data/patients";
 import { listRecordEntries } from "@/lib/data/records";
 import { ageFrom, formatCpf, formatDate, formatMoney, formatTime, INTERVAL_LABEL, MONTH_NAMES, monthYear, WEEKDAYS } from "@/lib/format";
@@ -127,7 +128,7 @@ export default async function PatientPage({ params, searchParams }: PageProps<"/
 
       {tab === "evolucoes" && <Records userId={user.id} patientId={id} tz={tz} />}
       {tab === "sessoes" && <Sessions userId={user.id} patientId={id} tz={tz} today={today} now={now} />}
-      {tab === "pagamentos" && <Payments userId={user.id} patientId={id} today={today} paid={balance.paid} pending={balance.pending} />}
+      {tab === "pagamentos" && <Payments userId={user.id} patientId={id} patientName={patient.fullName} today={today} paid={balance.paid} pending={balance.pending} />}
       {tab === "dados" && (
         <Card className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <Info label="CPF" value={patient.document ? formatCpf(patient.document) : "—"} />
@@ -255,14 +256,34 @@ async function Sessions({ userId, patientId, tz, today, now }: { userId: string;
   );
 }
 
-async function Payments({ userId, patientId, today, paid, pending }: { userId: string; patientId: string; today: string; paid: number; pending: number }) {
-  const charges = await listPatientCharges(userId, patientId);
+async function Payments({
+  userId,
+  patientId,
+  patientName,
+  today,
+  paid,
+  pending,
+}: {
+  userId: string;
+  patientId: string;
+  patientName: string;
+  today: string;
+  paid: number;
+  pending: number;
+}) {
+  const [charges, open] = await Promise.all([listPatientCharges(userId, patientId), listOpenCharges(userId, patientId)]);
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
         <Kpi label="Recebido" value={formatMoney(paid)} tone="text-success" />
         <Kpi label="A receber" value={formatMoney(pending)} tone="text-warning" />
       </div>
+      <RegisterPaymentButton
+        patients={[{ id: patientId, fullName: patientName, open }]}
+        today={today}
+        label={`Registrar pagamento · ${open.length} ${open.length === 1 ? "sessão em aberto" : "sessões em aberto"}`}
+        className="h-12 w-full"
+      />
       <ChargeList charges={charges} today={today} hidePatient />
     </div>
   );

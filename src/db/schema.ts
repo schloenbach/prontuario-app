@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   customType,
@@ -200,6 +201,8 @@ export const charges = pgTable("charges", {
   paymentMethod: text("payment_method"),
   /** Recibo emitido no Receita Saúde */
   receiptIssued: boolean("receipt_issued").notNull().default(false),
+  /** Pagamento parcial: a cobrança da qual este valor foi abatido */
+  partialOf: uuid("partial_of").references((): AnyPgColumn => charges.id),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [

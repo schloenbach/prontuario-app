@@ -1,0 +1,2 @@
+ALTER TABLE "charges" ADD COLUMN "partial_of" uuid;--> statement-breakpoint
+ALTER TABLE "charges" ADD CONSTRAINT "charges_partial_of_charges_id_fk" FOREIGN KEY ("partial_of") REFERENCES "public"."charges"("id") ON DELETE no action ON UPDATE no action;

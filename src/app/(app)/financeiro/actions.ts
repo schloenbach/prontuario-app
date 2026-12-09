@@ -1,13 +1,14 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { PAYMENT_METHODS } from "@/lib/data/finance";
-import { parseMoney } from "@/lib/format";
+import { formatDate, formatMoney, parseMoney } from "@/lib/format";
+import { allocatePayment } from "@/lib/payments";
 import { dueDateFor } from "@/lib/schedule";
 
 const { charges, patients } = schema;
@@ -53,6 +54,21 @@ export async function markPending(chargeId: string): Promise<ActionResult> {
   const user = await requireUser();
   const c = await ownedCharge(user.id, chargeId);
   if (!c) return { ok: false, error: "Lançamento não encontrado" };
+  if (c.partialOf) {
+    // Pagamento parcial: o valor volta para a sessão de onde foi abatido
+    const origin = await ownedCharge(user.id, c.partialOf);
+    if (origin && origin.status !== "pending")
+      return { ok: false, error: "Desfaça antes o pagamento do restante desta sessão" };
+    await db.transaction(async (tx) => {
+      if (origin)
+        await tx
+          .update(charges)
+          .set({ amountCents: origin.amountCents + c.amountCents })
+          .where(eq(charges.id, origin.id));
+      await tx.delete(charges).where(eq(charges.id, c.id));
+    });
+    return done(user.id, c.id, "partial_undone");
+  }
   await db
     .update(charges)
     .set({ status: "pending", paidAt: null, paymentMethod: null, receiptIssued: false })
@@ -84,6 +100,8 @@ export async function deleteManualCharge(chargeId: string): Promise<ActionResult
   if (!c) return { ok: false, error: "Lançamento não encontrado" };
   if (c.appointmentId) return { ok: false, error: "Lançamentos de sessão são alterados pela agenda" };
   if (c.status === "paid") return { ok: false, error: "Desfaça o pagamento antes de excluir" };
+  const [partial] = await db.select({ id: charges.id }).from(charges).where(eq(charges.partialOf, c.id)).limit(1);
+  if (partial) return { ok: false, error: "Desfaça antes o pagamento parcial deste lançamento" };
   await db.delete(charges).where(eq(charges.id, c.id));
   return done(user.id, c.id, "deleted");
 }
@@ -120,4 +138,77 @@ export async function createManualCharge(formData: FormData): Promise<ActionResu
     })
     .returning({ id: charges.id });
   return done(user.id, c.id, "created");
+}
+
+const batchSchema = z.object({
+  patientId: z.string().uuid("Escolha o paciente"),
+  amount: z.string(),
+  paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+  method: z.enum(PAYMENT_METHODS),
+});
+
+export type PaymentResult =
+  | { ok: true; settled: number; partialCents: number }
+  | { ok: false; error: string };
+
+/**
+ * Registra um pagamento do paciente (ex.: o mês inteiro) e dá baixa nas sessões em
+ * aberto, da mais antiga para a mais nova. Uma sobra que não cobre a sessão seguinte
+ * vira um pagamento parcial dela: o restante continua a receber.
+ */
+export async function registerPayment(formData: FormData): Promise<PaymentResult> {
+  const user = await requireUser();
+  const parsed = batchSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const amountCents = parseMoney(parsed.data.amount);
+  if (!amountCents) return { ok: false, error: "Valor inválido" };
+  const { patientId, paidAt, method } = parsed.data;
+
+  const result = await db.transaction(async (tx) => {
+    const open = await tx
+      .select()
+      .from(charges)
+      .where(and(eq(charges.userId, user.id), eq(charges.patientId, patientId), eq(charges.status, "pending")))
+      .orderBy(asc(charges.serviceDate), asc(charges.createdAt))
+      .for("update");
+    if (!open.length) return { ok: false as const, error: "Nenhuma sessão em aberto para este paciente" };
+    const total = open.reduce((s, c) => s + c.amountCents, 0);
+    const alloc = allocatePayment(open, amountCents);
+    if (alloc.excessCents > 0)
+      return { ok: false as const, error: `O valor passa do total em aberto (${formatMoney(total)})` };
+
+    if (alloc.full.length)
+      await tx
+        .update(charges)
+        .set({ status: "paid", paidAt, paymentMethod: method })
+        .where(and(eq(charges.userId, user.id), inArray(charges.id, alloc.full)));
+
+    if (alloc.partial) {
+      const c = open.find((o) => o.id === alloc.partial!.id)!;
+      await tx.update(charges).set({ amountCents: alloc.partial.remainingCents }).where(eq(charges.id, c.id));
+      await tx.insert(charges).values({
+        userId: user.id,
+        patientId,
+        description: `Pagamento parcial · ${c.description} ${formatDate(c.serviceDate)}`,
+        amountCents: alloc.partial.paidCents,
+        serviceDate: c.serviceDate,
+        dueDate: c.dueDate,
+        status: "paid",
+        paidAt,
+        paymentMethod: method,
+        partialOf: c.id,
+      });
+    }
+    return { ok: true as const, settled: alloc.full.length, partialCents: alloc.partial?.paidCents ?? 0 };
+  });
+
+  if (!result.ok) return result;
+  await audit("charge.update", {
+    userId: user.id,
+    entity: "patient",
+    entityId: patientId,
+    meta: { change: "payment", settled: result.settled, partial: result.partialCents > 0 },
+  });
+  revalidatePath("/", "layout");
+  return result;
 }

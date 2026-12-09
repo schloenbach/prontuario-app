@@ -172,3 +172,46 @@ export async function receiptsReport(userId: string, month: Month) {
 }
 
 export const PAYMENT_METHODS = ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"] as const;
+
+export type OpenChargeRow = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  description: string;
+  serviceDate: string;
+  amountCents: number;
+};
+
+/** Cobranças em aberto, da mais antiga para a mais nova (ordem do abatimento). */
+export async function listOpenCharges(userId: string, patientId?: string): Promise<OpenChargeRow[]> {
+  return db
+    .select({
+      id: charges.id,
+      patientId: charges.patientId,
+      patientName: patients.fullName,
+      description: charges.description,
+      serviceDate: charges.serviceDate,
+      amountCents: charges.amountCents,
+    })
+    .from(charges)
+    .innerJoin(patients, eq(patients.id, charges.patientId))
+    .where(
+      and(
+        eq(charges.userId, userId),
+        eq(charges.status, "pending"),
+        patientId ? eq(charges.patientId, patientId) : undefined,
+      ),
+    )
+    .orderBy(asc(charges.serviceDate), asc(charges.createdAt));
+}
+
+/** Agrupa as cobranças em aberto por paciente, em ordem alfabética. */
+export function groupOpenByPatient(rows: OpenChargeRow[]) {
+  const map = new Map<string, { id: string; fullName: string; open: OpenChargeRow[] }>();
+  for (const r of rows) {
+    const g = map.get(r.patientId) ?? { id: r.patientId, fullName: r.patientName, open: [] };
+    g.open.push(r);
+    map.set(r.patientId, g);
+  }
+  return [...map.values()].sort((a, b) => a.fullName.localeCompare(b.fullName, "pt-BR"));
+}
