@@ -20,6 +20,11 @@ RUN set -eu; \
     mkdir -p "/src/.next/standalone/node_modules/@node-rs/argon2-linux-$A-musl"; \
     cp -r package/. "/src/.next/standalone/node_modules/@node-rs/argon2-linux-$A-musl/"
 
+# Dados de demonstração (script avulso, empacotado com suas dependências)
+RUN npx esbuild scripts/demo-data.ts --bundle --platform=node --format=esm --target=node22 \
+      --outfile=/demo/demo-data.mjs --log-level=warning \
+      --banner:js="import{createRequire}from'module';const require=createRequire(import.meta.url);"
+
 # Dependências do script de migração (JavaScript puro)
 RUN set -eu; mkdir /migrate && cd /migrate && echo '{"type":"module"}' > package.json && \
     npm install --silent --omit=dev --no-package-lock \
@@ -33,6 +38,7 @@ COPY --from=build /src/.next/standalone ./
 COPY --from=build /src/.next/static ./.next/static
 COPY --from=build /src/public ./public
 COPY --from=build /migrate ./migrate
+COPY --from=build /demo ./demo
 COPY drizzle ./drizzle
 COPY scripts/migrate.mjs ./migrate/migrate.mjs
 COPY deploy ./deploy
