@@ -46,7 +46,7 @@ function Dialog({ patients, today, onClose }: { patients: { id: string; fullName
         </div>
         {error && <Alert>{error}</Alert>}
         <Field label="Paciente">
-          <select name="patientId" className="h-11 rounded-lg border border-border bg-surface px-3" required>
+          <select name="patientId" className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-base sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" required>
             {patients.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.fullName}
@@ -57,14 +57,12 @@ function Dialog({ patients, today, onClose }: { patients: { id: string; fullName
         <Field label="Descrição">
           <Input name="description" placeholder="Ex.: Relatório psicológico" required />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Valor">
-            <Input name="amount" inputMode="decimal" placeholder="R$ 0,00" required />
-          </Field>
-          <Field label="Data">
-            <Input name="serviceDate" type="date" defaultValue={today} required />
-          </Field>
-        </div>
+        <Field label="Valor">
+          <Input name="amount" inputMode="decimal" placeholder="R$ 0,00" required />
+        </Field>
+        <Field label="Data">
+          <Input name="serviceDate" type="date" defaultValue={today} required />
+        </Field>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => ref.current?.close()}>
             Cancelar

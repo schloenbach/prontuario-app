@@ -75,7 +75,7 @@ export function RecordForm({
               name="appointmentId"
               value={sessionId}
               onChange={(e) => setSessionId(e.target.value)}
-              className="h-11 rounded-xl border border-border bg-surface px-3 text-base sm:text-sm"
+              className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-base sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="">Sem sessão vinculada</option>
               {sessions.map((s) => (

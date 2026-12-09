@@ -40,7 +40,7 @@ export function PatientList({ patients }: { patients: Row[] }) {
           placeholder="Buscar pelo nome"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="h-12 flex-1 rounded-[14px] border-[#DDD8CC]"
+          className="h-12 rounded-[14px] border-[#DDD8CC] sm:flex-1"
         />
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />

@@ -52,7 +52,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-11 rounded-xl border border-border bg-surface px-3 text-base sm:text-sm",
+        "h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-base sm:text-sm",
         "focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
         className,
       )}

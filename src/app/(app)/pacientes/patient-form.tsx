@@ -35,7 +35,7 @@ export type ScheduleRow = {
 };
 
 const selectClass =
-  "h-11 rounded-lg border border-border bg-surface px-3 text-base sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  "h-11 w-full rounded-xl border border-border bg-surface px-3 text-base sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 export function PatientForm({ initial, today }: { initial: PatientFormValues; today: string }) {
   const [state, formAction] = useActionState(savePatient, undefined);
@@ -175,14 +175,6 @@ export function PatientForm({ initial, today }: { initial: PatientFormValues; to
                   required
                 />
               </Field>
-              <Field label="A partir de">
-                <Input
-                  name="schedule_from"
-                  type="date"
-                  value={r.from}
-                  onChange={(e) => update(r.key, { from: e.target.value })}
-                />
-              </Field>
               <Field label="Nº de sessões" hint="Vazio = sem fim">
                 <Input
                   name="schedule_count"
@@ -192,6 +184,17 @@ export function PatientForm({ initial, today }: { initial: PatientFormValues; to
                   onChange={(e) => update(r.key, { count: e.target.value })}
                 />
               </Field>
+              {/* Data por extenso não cabe em meia coluna no celular */}
+              <div className="col-span-2 sm:col-span-1">
+                <Field label="A partir de">
+                  <Input
+                    name="schedule_from"
+                    type="date"
+                    value={r.from}
+                    onChange={(e) => update(r.key, { from: e.target.value })}
+                  />
+                </Field>
+              </div>
               <div className="col-span-2 flex justify-end sm:col-span-5">
                 <button
                   type="button"

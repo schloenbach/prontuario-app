@@ -100,7 +100,7 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {paying ? (
-        <div className="flex flex-wrap items-end gap-2 rounded-xl bg-background p-3">
+        <div className="grid grid-cols-2 items-end gap-2 rounded-xl bg-background p-3">
           <label className="flex flex-col gap-1 text-xs">
             Data do pagamento
             <input
@@ -108,7 +108,7 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
               value={paidAt}
               max={today}
               onChange={(e) => setPaidAt(e.target.value)}
-              className="h-10 rounded-lg border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-base"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -116,7 +116,7 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="h-10 rounded-lg border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-base"
             >
               {METHODS.map((m) => (
                 <option key={m}>{m}</option>
@@ -126,11 +126,11 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
           <button
             onClick={() => run(() => markPaid(c.id, paidAt, method))}
             disabled={pending}
-            className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            className="h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
           >
             Confirmar
           </button>
-          <button onClick={() => setPaying(false)} className="h-10 px-2 text-sm text-muted">
+          <button onClick={() => setPaying(false)} className="h-11 rounded-xl px-2 text-sm font-semibold text-muted">
             Cancelar
           </button>
         </div>

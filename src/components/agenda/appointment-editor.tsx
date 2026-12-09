@@ -82,7 +82,7 @@ export function AppointmentEditor(props: Props) {
                 setPatientId(e.target.value);
                 setOnline(props.patients.find((p) => p.id === e.target.value)?.online ?? false);
               }}
-              className="h-11 rounded-lg border border-border bg-surface px-3"
+              className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-base sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               required
             >
               {props.patients.map((p) => (
@@ -93,14 +93,15 @@ export function AppointmentEditor(props: Props) {
             </select>
           </Field>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Data">
-            <Input name="date" type="date" defaultValue={defaults.date} required />
-          </Field>
+        {/* Data com linha própria: no iPhone ela aparece por extenso */}
+        <Field label="Data">
+          <Input name="date" type="date" defaultValue={defaults.date} required />
+        </Field>
+        <div className="grid grid-cols-3 gap-3">
           <Field label="Horário">
             <Input name="time" type="time" defaultValue={defaults.time} required />
           </Field>
-          <Field label="Duração (min)">
+          <Field label="Minutos">
             <Input name="durationMin" type="number" min={10} max={240} defaultValue={defaults.durationMin} required />
           </Field>
           <Field label="Valor">
