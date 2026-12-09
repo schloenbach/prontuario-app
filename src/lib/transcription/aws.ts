@@ -34,17 +34,19 @@ export const awsTranscribe: TranscriptionProvider = async ({ sampleRate, languag
     }
   }
 
-  const response = await client.send(
-    new StartStreamTranscriptionCommand({
-      LanguageCode: language as LanguageCode,
-      MediaEncoding: "pcm",
-      MediaSampleRateHertz: sampleRate,
-      AudioStream: audio(),
-    }),
-    { abortSignal: abort.signal },
-  );
-
+  // Não esperar a resposta aqui: o Transcribe só responde depois de receber áudio, e o áudio
+  // só chega depois que o ditado é criado. Esperar causaria um impasse (timeout de 15 s).
+  let failure: Error | null = null;
   const done = (async () => {
+    const response = await client!.send(
+      new StartStreamTranscriptionCommand({
+        LanguageCode: language as LanguageCode,
+        MediaEncoding: "pcm",
+        MediaSampleRateHertz: sampleRate,
+        AudioStream: audio(),
+      }),
+      { abortSignal: abort.signal },
+    );
     for await (const event of response.TranscriptResultStream ?? []) {
       for (const result of event.TranscriptEvent?.Transcript?.Results ?? []) {
         const text = result.Alternatives?.[0]?.Transcript ?? "";
@@ -55,14 +57,29 @@ export const awsTranscribe: TranscriptionProvider = async ({ sampleRate, languag
         }
       }
     }
-  })();
+  })().catch((e: unknown) => {
+    if (abort.signal.aborted) return;
+    failure = e instanceof Error ? e : new Error(String(e));
+    queue.end();
+  });
+
+  const check = () => {
+    if (failure) throw failure;
+  };
 
   return {
-    push: (chunk) => queue.push(chunk),
-    snapshot: () => ({ final: joinText(finals), partial }),
+    push: (chunk) => {
+      check();
+      queue.push(chunk);
+    },
+    snapshot: () => {
+      check();
+      return { final: joinText(finals), partial };
+    },
     async finish() {
       queue.end();
       await done;
+      check();
       return joinText([...finals, partial]);
     },
     abort() {
