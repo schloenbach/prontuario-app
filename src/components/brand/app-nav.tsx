@@ -69,7 +69,7 @@ function TopNavView({ isActive }: { isActive: IsActive }) {
           aria-current={isActive(n.href) ? "page" : undefined}
           className={cn(
             "rounded-lg px-3 py-1.5 text-sm font-medium",
-            isActive(n.href) ? "bg-lavender text-primary-strong" : "text-muted hover:bg-background hover:text-foreground",
+            isActive(n.href) ? "bg-track text-foreground" : "text-muted hover:bg-background hover:text-foreground",
           )}
         >
           {n.label}
@@ -89,7 +89,7 @@ function BottomNavView({ isActive }: { isActive: IsActive }) {
           aria-current={isActive(n.href) ? "page" : undefined}
           className={cn(
             "flex flex-col items-center gap-1 py-2.5 text-xs font-semibold",
-            isActive(n.href) ? "text-primary" : "text-muted",
+            isActive(n.href) ? "text-foreground" : "text-subtle",
           )}
         >
           <svg

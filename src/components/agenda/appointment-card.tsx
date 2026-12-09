@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { markAttendance } from "@/app/(app)/agenda/actions";
 import { cn, Pill } from "@/components/ui";
-import { formatMoney, hourLabel } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { AppointmentEditor } from "./appointment-editor";
 
 export type AppointmentView = {
@@ -41,21 +41,9 @@ function StatusPill({ appt }: { appt: AppointmentView }) {
   }
 }
 
-const HomeIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <path d="M4 20V10l8-6 8 6v10z" />
-  </svg>
-);
-const VideoIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <rect x="3" y="7" width="13" height="10" rx="2" />
-    <path d="M16 11l5-3v8l-5-3" />
-  </svg>
-);
-
 /**
- * Sessão em forma de linha (design "Frequência"): nome, horário e status.
- * Toque abre as ações; sessões passadas sem presença já abrem com elas.
+ * Sessão em forma de linha (caminho E): nome, horário e status.
+ * Sessões passadas sem presença mostram "Veio / Faltou" na própria linha; tocar no nome abre o resto.
  * layout="timeline": usado na agenda, com o horário fora do cartão e a faixa do tipo de atendimento.
  */
 export function AppointmentCard({
@@ -76,7 +64,7 @@ export function AppointmentCard({
   const [error, setError] = useState<string | null>(null);
 
   const needsAttendance = appt.status === "scheduled" && appt.isPast && !appt.isOngoing;
-  const [open, setOpen] = useState(needsAttendance);
+  const [open, setOpen] = useState(false);
 
   const mark = (status: AppointmentView["status"], charge: boolean | null) =>
     start(async () => {
@@ -91,52 +79,67 @@ export function AppointmentCard({
   const showActions = (appt.status === "scheduled" && appt.isPast) || changing;
   const day = appt.date.split("-").reverse().slice(0, 2).join("/");
   const mode = appt.online ? "online" : "presencial";
-  const title = showPatient ? appt.patientName : `${day} · ${hourLabel(appt.time)}`;
+  const title = showPatient ? appt.patientName : `${day} · ${appt.time}`;
   const subtitle =
     layout === "timeline"
-      ? `${appt.durationMin} min · ${mode}`
+      ? `${appt.durationMin} min`
       : showPatient
-        ? `${showDate ? `${day} · ` : ""}${hourLabel(appt.time)} · ${mode}`
+        ? `${showDate ? `${day} · ` : ""}${appt.time} · ${mode}`
         : `${appt.durationMin} min · ${mode}`;
   const timeline = layout === "timeline";
 
   return (
     <div
       className={cn(
-        "flex flex-col rounded-2xl",
-        timeline
-          ? appt.online
-            ? "bg-surface shadow-[inset_3px_0_0_var(--signal)]"
-            : "bg-lavender shadow-[inset_3px_0_0_var(--primary)]"
-          : "bg-surface",
-        needsAttendance && !timeline && "ring-1 ring-warning/40",
+        "flex flex-col rounded-2xl border",
+        timeline && !appt.online ? "border-lavender bg-lavender" : "border-border bg-surface",
         appt.status === "cancelled" && "opacity-70",
         pending && "opacity-60",
       )}
     >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left"
-      >
-        <span className="min-w-0">
+      <div className="flex items-center justify-between gap-2.5 py-1.5 pr-3.5">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="min-h-11 min-w-0 flex-1 rounded-2xl py-1.5 pl-3.5 text-left"
+        >
           <span className="block truncate text-base font-semibold">{title}</span>
           <span className="block truncate text-sm text-muted">{subtitle}</span>
-        </span>
-        {timeline && appt.status === "scheduled" && !appt.isPast ? (
-          <span className="shrink-0 text-[#33364A]" title={mode}>
-            {appt.online ? <VideoIcon /> : <HomeIcon />}
+        </button>
+        {needsAttendance && !open ? (
+          <span className="flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              onClick={() => mark("attended", null)}
+              disabled={pending}
+              className="h-10 rounded-[10px] border border-foreground bg-surface px-3 text-sm font-semibold"
+            >
+              Veio
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(true);
+                setAskCharge("missed");
+              }}
+              disabled={pending}
+              className="h-10 rounded-[10px] border border-[#DDD8CC] bg-surface px-3 text-sm font-semibold text-muted"
+            >
+              Faltou
+            </button>
           </span>
+        ) : timeline && appt.status === "scheduled" && !appt.isPast ? (
+          <span className="shrink-0 text-[13px] text-muted">{appt.online ? "Online" : "Presencial"}</span>
         ) : (
           <StatusPill appt={appt} />
         )}
-      </button>
+      </div>
 
       {open && (
-        <div className="flex flex-col gap-3 px-4 pb-4">
+        <div className="flex flex-col gap-3 border-t border-border px-3.5 pt-3 pb-3.5">
           <div className="text-sm text-muted">
-            {hourLabel(appt.time)}–{hourLabel(appt.endTime)} · {formatMoney(appt.priceCents)}
+            {appt.time}–{appt.endTime} · {formatMoney(appt.priceCents)}
             {appt.chargeStatus === "paid" && " · pago"}
             {appt.chargeStatus === "pending" && " · a receber"}
             {(appt.status === "missed" || appt.status === "cancelled") && appt.chargeOnMiss === false && " · não cobrada"}
@@ -226,9 +229,9 @@ function ActionButton({
     <button
       type="button"
       className={cn(
-        "h-11 rounded-xl border text-sm font-semibold transition disabled:opacity-50",
+        "h-11 rounded-[10px] border text-sm font-semibold transition disabled:opacity-50",
         subtle ? "border-transparent text-muted hover:bg-background" : "border-border bg-surface hover:bg-background",
-        tone === "success" && "border-success/40 bg-success-soft text-success",
+        tone === "success" && "border-foreground",
         className,
       )}
       {...props}

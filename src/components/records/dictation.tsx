@@ -205,7 +205,7 @@ export function Dictation({ onText, disabled }: { onText: (text: string) => void
   const live_text = (
     <>
       {live.final}
-      {live.partial && <span className="text-white/60"> {live.partial}</span>}
+      {live.partial && <span className="text-subtle"> {live.partial}</span>}
     </>
   );
 
@@ -216,32 +216,33 @@ export function Dictation({ onText, disabled }: { onText: (text: string) => void
           type="button"
           onClick={start}
           disabled={disabled || phase === "starting"}
-          className="inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-night px-4 text-base font-semibold text-white hover:bg-[#1E2140] disabled:opacity-60"
+          className="inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-night px-4 text-base font-semibold text-primary-foreground hover:bg-black disabled:opacity-60"
         >
           <span className="size-2.5 rounded-full bg-signal" />
           {phase === "starting" ? "Preparando o microfone…" : "Ditar evolução"}
         </button>
       ) : (
-        <div ref={panel} className="flex flex-col items-center gap-4 rounded-3xl bg-night px-5 py-7 text-white">
-          <div className="font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-signal">
-            {phase === "recording" ? "● Gravando" : "Finalizando…"}
+        <div ref={panel} className="flex flex-col items-center gap-4 rounded-3xl bg-night px-5 py-7 text-primary-foreground">
+          <div className="flex items-center gap-2 rounded-full bg-[#2A2A2A] px-3.5 py-2 text-sm font-semibold">
+            <span className={phase === "recording" ? "size-2.5 animate-pulse rounded-full bg-signal" : "size-2.5 rounded-full bg-subtle"} />
+            {phase === "recording" ? "No ar" : "Transcrevendo…"}
           </div>
-          <div className="font-mono text-5xl font-bold tabular-nums tracking-tight">{mmss}</div>
-          <div aria-hidden className="flex h-14 items-center gap-1">
+          <div className="text-[56px] leading-none font-semibold tracking-[-0.02em]">{mmss}</div>
+          <div aria-hidden className="flex h-9 items-center gap-1">
             {Array.from({ length: BARS }, (_, i) => {
               const v = levels[i] ?? 0;
-              const h = Math.round(8 + Math.min(1, v * 6) * 48);
+              const h = Math.round(6 + Math.min(1, v * 6) * 30);
               return (
                 <span
                   key={i}
                   className="w-[5px] rounded-[3px] transition-[height] duration-100"
-                  style={{ height: h, background: v > 0.01 ? "#8A80F7" : "#3A3D55" }}
+                  style={{ height: h, background: v > 0.01 ? "#D9D4C8" : "#3A3835" }}
                 />
               );
             })}
           </div>
           {(live.final || live.partial) && (
-            <p className="max-h-40 w-full overflow-y-auto text-left text-[15px] leading-relaxed text-white/90">{live_text}</p>
+            <p className="max-h-40 w-full overflow-y-auto text-left text-[15px] leading-relaxed text-[#D9D4C8]">{live_text}</p>
           )}
           {phase === "recording" && (
             <div className="flex items-center gap-7">
@@ -249,7 +250,7 @@ export function Dictation({ onText, disabled }: { onText: (text: string) => void
                 type="button"
                 onClick={cancel}
                 aria-label="Descartar ditado"
-                className="flex size-[52px] items-center justify-center rounded-full border border-[#585B70] text-white hover:bg-white/10"
+                className="flex size-[52px] items-center justify-center rounded-full border border-[#55524C] text-primary-foreground hover:bg-white/10"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M3 3l10 10M13 3L3 13" />
@@ -259,16 +260,14 @@ export function Dictation({ onText, disabled }: { onText: (text: string) => void
                 type="button"
                 onClick={stop}
                 aria-label="Parar e usar o texto"
-                className="flex size-[76px] items-center justify-center rounded-full bg-signal hover:brightness-105"
+                className="flex size-[76px] items-center justify-center rounded-full border-[3px] border-primary-foreground hover:bg-white/10"
               >
-                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="5" y="5" width="14" height="14" rx="3" fill="#12142A" />
-                </svg>
+                <span className="size-[26px] rounded-md bg-signal" />
               </button>
               <span className="w-[52px]" />
             </div>
           )}
-          {phase === "recording" && <p className="text-[13px] text-[#C9CBE0]">Parar insere o texto para você revisar. O áudio não é guardado.</p>}
+          {phase === "recording" && <p className="text-center text-[13px] text-[#D9D4C8]">Parar insere o texto para você revisar. O áudio não é guardado.</p>}
         </div>
       )}
       {error && <p className="text-sm text-danger">{error}</p>}

@@ -97,7 +97,7 @@ put_secret hmac_key "$(openssl rand -base64 32)"
 put_secret db_password "$(openssl rand -hex 24)"
 put_secret signup_invite_code "$(openssl rand -hex 6)"
 put_secret transcribe_provider "disabled"
-put_secret totp_issuer "escuta"
+put_secret totp_issuer "Escuta"
 
 # ---------- Alertas de custo ----------
 if aws budgets describe-budget --account-id "$ACCOUNT" --budget-name "$NAME-uso" >/dev/null 2>&1; then

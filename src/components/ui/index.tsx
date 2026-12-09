@@ -62,7 +62,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("card rounded-2xl bg-surface p-6", className)} {...props} />;
+  return <div className={cn("card rounded-2xl border border-border bg-surface p-6", className)} {...props} />;
 }
 
 export function Alert({ tone = "danger", children }: { tone?: "danger" | "success" | "info"; children: ReactNode }) {
@@ -83,7 +83,7 @@ export function Alert({ tone = "danger", children }: { tone?: "danger" | "succes
 
 /** Rótulo de seção: caixa-alta pequena, como "ANTES" / "DEPOIS" no design. */
 export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn("font-sans text-[13px] font-bold uppercase tracking-[0.06em] text-muted", className)}>{children}</h2>;
+  return <h2 className={cn("text-[13px] font-semibold text-muted", className)}>{children}</h2>;
 }
 
 type Tone = "success" | "warning" | "danger" | "brand" | "neutral";
@@ -91,7 +91,7 @@ const PILL: Record<Tone, string> = {
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
-  brand: "bg-lavender text-primary-strong",
+  brand: "bg-track text-foreground",
   neutral: "bg-background text-muted",
 };
 
@@ -109,7 +109,7 @@ export const iconButtonClass = (variant: "surface" | "primary" = "surface") =>
   cn(
     "inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] transition",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-    variant === "primary" ? "bg-primary text-white hover:bg-primary-strong" : "border border-border bg-surface text-foreground hover:bg-background",
+    variant === "primary" ? "bg-primary text-primary-foreground hover:bg-primary-strong" : "border border-border bg-surface text-foreground hover:bg-background",
   );
 
 const ICONS = {
@@ -154,8 +154,8 @@ export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center bg-night font-display font-bold text-signal"
-      style={{ width: size, height: size, borderRadius: size * 0.32, fontSize: size * 0.36 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-night font-bold text-primary-foreground"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initials(name)}
     </span>

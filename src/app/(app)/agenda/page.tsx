@@ -6,7 +6,7 @@ import { cn, Icon, iconButtonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { ensureAppointmentsUntil, listAppointments } from "@/lib/data/agenda";
 import { patientOptions } from "@/lib/data/session-options";
-import { monthName, WEEKDAYS_SHORT } from "@/lib/format";
+import { formatLongDate, monthName, WEEKDAYS_SHORT } from "@/lib/format";
 import { addDays, diffDays, localToInstant, startOfWeek, todayIn } from "@/lib/schedule";
 
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -68,52 +68,39 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
               href={`/agenda?dia=${d}`}
               aria-current={isSel ? "date" : undefined}
               className={cn(
-                "flex h-16 flex-col items-center justify-center gap-0.5 rounded-[14px] text-xs font-medium uppercase",
-                isSel ? "bg-night text-white" : "bg-surface text-foreground hover:bg-lavender",
+                "flex h-16 flex-col items-center justify-center gap-0.5 rounded-[14px] border text-xs font-semibold uppercase",
+                isSel ? "border-night bg-night text-primary-foreground" : "border-border bg-surface text-foreground hover:bg-lavender",
               )}
             >
               {WEEKDAYS_SHORT[(diffDays(d, weekStart) + 1) % 7]}
               <span
                 className={cn(
-                  "font-mono text-lg normal-case",
-                  isSel ? "text-signal" : d === today ? "text-primary" : "",
+                  "text-xl font-bold normal-case",
+                  !isSel && d === today && "underline decoration-signal decoration-2 underline-offset-4",
                 )}
               >
                 {Number(d.slice(8))}
               </span>
-              <span className={cn("size-1 rounded-full", has ? (isSel ? "bg-white/70" : "bg-primary") : "bg-transparent")} />
+              <span className={cn("size-1 rounded-full", has ? (isSel ? "bg-primary-foreground/70" : "bg-subtle") : "bg-transparent")} />
             </Link>
           );
         })}
       </nav>
 
-      <div className="flex items-center gap-3.5 text-[13px] text-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px] bg-primary" />
-          Presencial
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px] bg-signal" />
-          Online
-        </span>
-        <span className="ml-auto">
-          {active ? `${active} ${active === 1 ? "sessão" : "sessões"}` : "Sem sessões"}
-          {selected === today && " · hoje"}
-        </span>
-      </div>
+      <p className="text-sm text-muted">
+        {active ? `${active} ${active === 1 ? "sessão" : "sessões"}` : "Nenhuma sessão"} · {formatLongDate(selected).toLowerCase()}
+        {selected === today && " · hoje"}
+      </p>
 
       <ol className="flex flex-col gap-2.5">
         {dayItems.map((a) => (
           <li key={a.id} className="grid grid-cols-[52px_minmax(0,1fr)] items-start gap-2.5">
-            <span className="pt-4 font-mono text-[13px] text-muted">{a.time}</span>
+            <span className="pt-4 text-sm font-semibold text-muted">{a.time}</span>
             <AppointmentCard appt={a} layout="timeline" />
           </li>
         ))}
-        <li className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2.5">
-          <span />
-          <NewAppointmentButton patients={options} defaultDate={selected} variant="dashed" />
-        </li>
       </ol>
+      <NewAppointmentButton patients={options} defaultDate={selected} variant="dashed" />
     </div>
   );
 }

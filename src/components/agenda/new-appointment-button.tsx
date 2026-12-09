@@ -29,9 +29,9 @@ export function NewAppointmentButton({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="h-12 w-full rounded-2xl border-[1.5px] border-dashed border-[#A9A2F5] px-4 text-left text-sm font-semibold text-primary-strong hover:bg-lavender/50"
+          className="h-12 w-full rounded-[14px] border-[1.5px] border-dashed border-[#B5AE9F] px-4 text-[15px] font-semibold text-foreground hover:bg-lavender/60"
         >
-          + Sessão avulsa
+          + Marcar sessão
         </button>
       ) : (
         <Button onClick={() => setOpen(true)}>+ Sessão avulsa</Button>

@@ -10,7 +10,7 @@ export function newTotpSecret() {
 
 export async function totpQrCodeDataUrl(secret: string, accountLabel: string) {
   const uri = generateURI({
-    issuer: process.env.TOTP_ISSUER || "escuta",
+    issuer: process.env.TOTP_ISSUER || "Escuta",
     label: accountLabel,
     secret,
   });

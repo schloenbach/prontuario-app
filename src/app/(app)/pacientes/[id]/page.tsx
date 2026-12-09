@@ -64,10 +64,10 @@ export default async function PatientPage({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-36 sm:pb-32">
       <div className="flex items-center justify-between">
-        <Link href="/pacientes" className={cn(iconButtonClass(), "border-0")} aria-label="Voltar para pacientes">
+        <Link href="/pacientes" className={iconButtonClass()} aria-label="Voltar para pacientes">
           <Icon name="back" />
         </Link>
-        <Link href={`/pacientes/${id}/editar`} className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-surface px-4 text-sm font-semibold hover:bg-lavender">
+        <Link href={`/pacientes/${id}/editar`} className="inline-flex h-11 items-center gap-2 rounded-[14px] border border-border bg-surface px-4 text-sm font-semibold hover:bg-lavender">
           <Icon name="edit" size={16} />
           Editar
         </Link>
@@ -84,14 +84,14 @@ export default async function PatientPage({ params, searchParams }: PageProps<"/
       <div className="flex flex-wrap gap-2 text-[13px] font-medium">
         {schedules.map((s) => (
           <Chip key={s.id}>
-            {WEEKDAYS[weekdayOf(s.startsOn)]} · <span className="font-mono">{formatTime(s.startTime)}</span>
+            {WEEKDAYS[weekdayOf(s.startsOn)]} · {formatTime(s.startTime)}
             {s.intervalWeeks > 1 && ` · ${INTERVAL_LABEL[s.intervalWeeks].toLowerCase()}`}
           </Chip>
         ))}
         <Chip>{patient.online ? "Online" : "Presencial"}</Chip>
         {patient.sessionPriceCents != null && (
           <Chip>
-            <span className="font-mono">{formatMoney(patient.sessionPriceCents)}</span> por sessão
+            {formatMoney(patient.sessionPriceCents)} por sessão
           </Chip>
         )}
         {balance.overdue > 0 ? (
@@ -170,7 +170,7 @@ export default async function PatientPage({ params, searchParams }: PageProps<"/
           </p>
           <Link
             href={`/pacientes/${id}/prontuario#nova`}
-            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-night text-base font-semibold text-white hover:bg-[#1E2140]"
+            className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-night text-base font-semibold text-primary-foreground hover:bg-black"
           >
             <span className="size-2.5 rounded-full bg-signal" />
             Nova evolução
@@ -199,32 +199,25 @@ async function Records({ userId, patientId, tz }: { userId: string; patientId: s
           <Link
             key={e.id}
             href={`/pacientes/${patientId}/prontuario#registro-${e.id}`}
-            className="flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3.5 hover:ring-1 hover:ring-border"
+            className="flex flex-col gap-1.5 rounded-2xl border border-border bg-surface px-4 py-3.5 hover:border-[#B5AE9F]"
           >
             <span className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[13px] uppercase text-muted">
+              <span className="text-[13px] font-semibold text-muted">
                 {d} {MONTH_NAMES[Number(m) - 1].slice(0, 3)}
                 {e.amendsId ? " · correção" : ` · ${number.get(e.id)}ª`}
                 {time && ` · ${time}`}
               </span>
               {e.kind === "transcribed" ? (
-                <Pill tone="brand">
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
-                    <rect x="1" y="4" width="2" height="4" rx="1" />
-                    <rect x="5" y="1" width="2" height="10" rx="1" />
-                    <rect x="9" y="3" width="2" height="6" rx="1" />
-                  </svg>
-                  ditado
-                </Pill>
+                <span className="text-[13px] text-muted">Ditado</span>
               ) : (
-                <span className="text-xs font-semibold text-muted">texto</span>
+                <span className="text-[13px] text-muted">Texto</span>
               )}
             </span>
-            <span className="line-clamp-3 text-[15px] leading-normal text-[#33364A]">{e.content}</span>
+            <span className="line-clamp-3 text-[15px] leading-normal text-[#33302B]">{e.content}</span>
           </Link>
         );
       })}
-      <Link href={`/pacientes/${patientId}/prontuario`} className="py-2 text-center text-sm font-semibold text-primary hover:underline">
+      <Link href={`/pacientes/${patientId}/prontuario`} className="py-2 text-center text-sm font-semibold text-primary">
         {entries.length > 5 ? `Ver prontuário completo (${entries.length})` : "Abrir prontuário"}
       </Link>
     </div>
@@ -277,15 +270,15 @@ async function Payments({ userId, patientId, today, paid, pending }: { userId: s
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-4">
+    <div className="rounded-2xl border border-border bg-surface p-4">
       <div className="text-[13px] text-muted">{label}</div>
-      <div className={cn("font-mono text-xl font-bold tabular-nums", tone)}>{value}</div>
+      <div className={cn("text-2xl font-bold", tone)}>{value}</div>
     </div>
   );
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full border border-border bg-surface px-2.5 py-1.5">{children}</span>;
+  return <span className="rounded-full border border-[#DDD8CC] bg-surface px-2.5 py-1.5">{children}</span>;
 }
 
 function Info({ label, value }: { label: string; value: string }) {

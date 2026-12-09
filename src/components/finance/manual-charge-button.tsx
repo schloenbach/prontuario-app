@@ -9,7 +9,7 @@ export function ManualChargeButton({ patients, today }: { patients: { id: string
   if (!patients.length) return null;
   return (
     <>
-      <Button variant="secondary" className="h-10 border-0" onClick={() => setOpen(true)}>
+      <Button variant="secondary" className="h-10" onClick={() => setOpen(true)}>
         + Lançamento
       </Button>
       {open && <Dialog patients={patients} today={today} onClose={() => setOpen(false)} />}

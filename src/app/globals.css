@@ -1,54 +1,29 @@
 @import "tailwindcss";
 
 /*
- * Marca "escuta" (caminho D · Frequência, marca v1).
- * O verde-menta (sinal) só aparece sobre fundo escuro, nunca como texto no claro.
+ * Marca Escuta, caminho E ("No ar"): creme, tinta preta e um único acento laranja.
+ * O laranja (--signal) marca só o "agora" e a gravação: nunca texto corrido.
  */
 :root {
-  --background: #f4f5fa;
+  --background: #f3f0e8;
   --surface: #ffffff;
-  --foreground: #12142a;
-  --muted: #585b70;
-  --border: #d4d6e3;
-  --primary: #4b3fe0;
-  --primary-strong: #3a2fc0;
-  --primary-foreground: #ffffff;
-  --lavender: #e7e4ff;
-  --night: #12142a;
-  --signal: #2fd3a0;
-  --danger: #a3423a;
-  --success: #1e7a5a;
+  --foreground: #161616;
+  --muted: #55524c;
+  --subtle: #8a8478;
+  --border: #e4dfd3;
+  --primary: #161616;
+  --primary-strong: #000000;
+  --primary-foreground: #f3f0e8;
+  --lavender: #eae5d8;
+  --night: #161616;
+  --signal: #e8472b;
+  --danger: #9e2f1b;
+  --success: #2f6b3a;
   --warning: #9a6412;
-  --danger-soft: #f6e6e4;
-  --success-soft: #e3f1eb;
+  --danger-soft: #f6e3de;
+  --success-soft: #e4eedf;
   --warning-soft: #f6eedf;
-  --track: #e2e4ee;
-}
-
-/* Telas de acesso: fundo "noite", como no design de entrada */
-.theme-night {
-  --background: #12142a;
-  --surface: #1e2140;
-  --foreground: #ffffff;
-  --muted: #c9cbe0;
-  --border: #585b70;
-  --danger: #f2a39b;
-  --success: #7fe0bc;
-  --warning: #f0c27a;
-  --danger-soft: #3a2230;
-  --success-soft: #173a3a;
-  --warning-soft: #3a3024;
-  background: var(--background);
-  color: var(--foreground);
-  color-scheme: dark;
-}
-.theme-night .text-primary {
-  color: #a9a2f5;
-}
-.theme-night .card {
-  background: transparent;
-  border: 0;
-  padding: 0;
+  --track: #eae5d8;
 }
 
 @theme inline {
@@ -56,6 +31,7 @@
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-strong: var(--primary-strong);
@@ -70,22 +46,35 @@
   --color-success-soft: var(--success-soft);
   --color-warning-soft: var(--warning-soft);
   --color-track: var(--track);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-space-grotesk);
-  --font-mono: var(--font-jetbrains-mono);
+  --font-sans: var(--font-instrument-sans);
+  --font-display: var(--font-instrument-sans);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  font-variant-numeric: tabular-nums;
 }
 
-h1,
-h2 {
-  font-family: var(--font-display);
+/* Telas de acesso: sem cartão, direto no fundo creme */
+.auth-plain .card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* Links em tinta preta precisam de sublinhado para serem reconhecidos */
+a.text-primary,
+a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.text-primary:hover,
+a:not([class]):hover {
+  color: #b8331a;
+}
+
+h1 {
   letter-spacing: -0.02em;
 }
 
-a:not([class]) {
-  color: var(--primary);
-}

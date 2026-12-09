@@ -6,7 +6,7 @@ import { Card, SectionLabel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { ensureAppointmentsUntil, listAppointments } from "@/lib/data/agenda";
 import { patientOptions } from "@/lib/data/session-options";
-import { formatLongDate, hourLabel } from "@/lib/format";
+import { formatLongDate } from "@/lib/format";
 import { addDays, localToInstant, todayIn } from "@/lib/schedule";
 
 export default async function TodayPage() {
@@ -30,8 +30,6 @@ export default async function TodayPage() {
   const active = items.filter((a) => a.status !== "cancelled");
   const spotlight = active.find((a) => a.isOngoing) ?? active.find((a) => a.status === "scheduled" && !a.isPast);
   const rest = items.filter((a) => a.id !== spotlight?.id);
-  const before = rest.filter((a) => a.isPast);
-  const after = rest.filter((a) => !a.isPast);
   const count = active.length;
 
   return (
@@ -50,7 +48,7 @@ export default async function TodayPage() {
 
       {pendingItems.length > 0 && (
         <section className="flex flex-col gap-2.5">
-          <SectionLabel>Confirmar presença · {pendingItems.length}</SectionLabel>
+          <SectionLabel>Dias anteriores · confirmar presença</SectionLabel>
           <p className="-mt-1 text-sm text-muted">Sessões anteriores sem registro. A confirmação gera o lançamento no financeiro.</p>
           {pendingItems.map((a) => (
             <AppointmentCard key={a.id} appt={a} showDate />
@@ -58,19 +56,10 @@ export default async function TodayPage() {
         </section>
       )}
 
-      {before.length > 0 && (
+      {rest.length > 0 && (
         <section className="flex flex-col gap-2.5">
-          <SectionLabel>Antes</SectionLabel>
-          {before.map((a) => (
-            <AppointmentCard key={a.id} appt={a} />
-          ))}
-        </section>
-      )}
-
-      {after.length > 0 && (
-        <section className="flex flex-col gap-2.5">
-          <SectionLabel>Depois</SectionLabel>
-          {after.map((a) => (
+          {pendingItems.length > 0 && <SectionLabel>Hoje</SectionLabel>}
+          {rest.map((a) => (
             <AppointmentCard key={a.id} appt={a} />
           ))}
         </section>
@@ -94,19 +83,20 @@ export default async function TodayPage() {
   );
 }
 
-/** Cartão escuro da sessão atual (ou próxima). A bolinha menta marca o "agora". */
+/** Cartão escuro da sessão atual (ou próxima). O ponto laranja marca o "agora". */
 function Spotlight({ appt }: { appt: AppointmentView }) {
   const call = appt.online && appt.meetingUrl && appt.status === "scheduled";
   return (
-    <div className="flex flex-col gap-3.5 rounded-[20px] bg-night p-5 text-white">
-      <div className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-signal">
-        {appt.isOngoing ? "● Agora" : "Próxima"} · <span className="normal-case">{hourLabel(appt.time)}</span>
+    <div className="flex flex-col gap-3.5 rounded-[20px] bg-night p-5 text-primary-foreground">
+      <div className="flex items-center gap-2 text-[13px] font-semibold">
+        <span className={appt.isOngoing ? "size-2.5 rounded-full bg-signal" : "size-2.5 rounded-full bg-subtle"} />
+        {appt.isOngoing ? "Agora" : "Próxima"} · {appt.time}
       </div>
       <div>
         <Link href={`/pacientes/${appt.patientId}`} className="text-[22px] font-bold hover:underline">
           {appt.patientName}
         </Link>
-        <div className="text-[15px] text-white/90">
+        <div className="text-[15px] text-[#D9D4C8]">
           {appt.online ? "Online" : "Presencial"} · {appt.durationMin} min
         </div>
       </div>
@@ -116,20 +106,20 @@ function Spotlight({ appt }: { appt: AppointmentView }) {
             href={appt.meetingUrl!}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-11 flex-1 items-center justify-center rounded-xl bg-primary text-[15px] font-semibold hover:bg-primary-strong"
+            className="flex h-11 flex-1 items-center justify-center rounded-xl bg-primary-foreground text-[15px] font-semibold text-foreground hover:bg-white"
           >
             Entrar na chamada
           </a>
         )}
         <Link
-          href={`/pacientes/${appt.patientId}/prontuario?sessao=${appt.id}`}
+          href={`/pacientes/${appt.patientId}/prontuario?sessao=${appt.id}#nova`}
           className={
             call
-              ? "flex h-11 flex-1 items-center justify-center rounded-xl border border-white text-[15px] font-semibold hover:bg-white/10"
-              : "flex h-11 flex-1 items-center justify-center rounded-xl bg-primary text-[15px] font-semibold hover:bg-primary-strong"
+              ? "flex h-11 flex-1 items-center justify-center rounded-xl border border-primary-foreground text-[15px] font-semibold hover:bg-white/10"
+              : "flex h-11 flex-1 items-center justify-center rounded-xl bg-primary-foreground text-[15px] font-semibold text-foreground hover:bg-white"
           }
         >
-          Registrar evolução
+          Ditar evolução
         </Link>
       </div>
     </div>

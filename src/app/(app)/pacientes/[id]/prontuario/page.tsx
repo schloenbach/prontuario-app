@@ -65,7 +65,7 @@ export default async function RecordPage({ params, searchParams }: PageProps<"/p
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 print:max-w-none">
       <div className="flex items-center gap-3">
-        <Link href={`/pacientes/${id}`} className={cn(iconButtonClass(), "border-0 print:hidden")} aria-label={`Voltar para ${patient.fullName}`}>
+        <Link href={`/pacientes/${id}`} className={cn(iconButtonClass(), "print:hidden")} aria-label={`Voltar para ${patient.fullName}`}>
           <Icon name="back" />
         </Link>
         <div className="min-w-0 flex-1">
@@ -79,7 +79,7 @@ export default async function RecordPage({ params, searchParams }: PageProps<"/p
         </div>
       </div>
 
-      <p className="flex items-center gap-2 rounded-xl bg-lavender px-3 py-2.5 text-[13px] text-primary-strong print:hidden">
+      <p className="flex items-center gap-2 rounded-xl bg-track px-3 py-2.5 text-[13px] text-foreground print:hidden">
         <Icon name="lock" size={16} />
         Só você pode ler este prontuário. Tudo é criptografado.
       </p>

@@ -37,10 +37,10 @@ export function PatientList({ patients }: { patients: Row[] }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input
           type="search"
-          placeholder="Buscar por nome"
+          placeholder="Buscar pelo nome"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="flex-1"
+          className="h-12 flex-1 rounded-[14px] border-[#DDD8CC]"
         />
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
@@ -50,8 +50,8 @@ export function PatientList({ patients }: { patients: Row[] }) {
       <ul className="flex flex-col gap-2.5">
         {filtered.map((p) => (
           <li key={p.id}>
-            <Link href={`/pacientes/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:ring-1 hover:ring-border">
-              <Avatar name={p.fullName} size={40} />
+            <Link href={`/pacientes/${p.id}`} className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3 hover:border-[#B5AE9F]">
+              <Avatar name={p.fullName} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-base font-semibold">{p.fullName}</div>
                 <div className="truncate text-sm text-muted">
@@ -65,7 +65,7 @@ export function PatientList({ patients }: { patients: Row[] }) {
             </Link>
           </li>
         ))}
-        {!filtered.length && <li className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">Nenhum resultado</li>}
+        {!filtered.length && <li className="rounded-2xl border border-border bg-surface px-4 py-6 text-center text-sm text-muted">Nenhum resultado</li>}
       </ul>
     </div>
   );

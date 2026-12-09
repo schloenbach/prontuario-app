@@ -7,11 +7,12 @@ type Point = { month: string; label: string; paid: number; pending: number };
 
 /*
  * Colunas empilhadas por mês: Recebido (base) + A receber (topo).
- * Cores: primária da marca + âmbar (validadas: CVD, visão normal e contraste ≥ 3:1 no branco).
+ * Cores: verde + âmbar (validadas para daltonismo; o âmbar fica abaixo de 3:1 no branco,
+ * por isso a tabela de valores está sempre disponível).
  */
 const SERIES = [
-  { key: "paid", label: "Recebido", color: "#4B3FE0" },
-  { key: "pending", label: "A receber", color: "#C27C0E" },
+  { key: "paid", label: "Recebido", color: "#3E7D4A" },
+  { key: "pending", label: "A receber", color: "#E0A03A" },
 ] as const;
 
 const H = 180; // altura da área de plotagem

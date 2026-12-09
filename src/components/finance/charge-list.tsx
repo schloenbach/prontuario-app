@@ -32,7 +32,7 @@ const METHODS = ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"];
 
 export function ChargeList({ charges, today, hidePatient = false }: { charges: ChargeView[]; today: string; hidePatient?: boolean }) {
   if (!charges.length) {
-    return <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">Nenhum lançamento.</p>;
+    return <p className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-muted">Nenhum lançamento.</p>;
   }
   return (
     <ul className="flex flex-col gap-2.5">
@@ -62,7 +62,7 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
     });
 
   return (
-    <li className={cn("flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3", pending && "opacity-60")}>
+    <li className={cn("flex flex-col gap-2 rounded-2xl border border-border bg-surface px-3.5 py-3", pending && "opacity-60")}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {hidePatient ? (
@@ -81,7 +81,7 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex flex-col items-end gap-1">
-            <span className={cn("font-mono font-bold tabular-nums", c.status === "waived" && "text-muted line-through")}>
+            <span className={cn("whitespace-nowrap font-bold", c.status === "waived" && "text-muted line-through")}>
               {formatMoney(c.amountCents)}
             </span>
             <StatusBadge status={c.status} overdue={overdue} />
@@ -89,9 +89,9 @@ function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; toda
           {c.status === "pending" && !paying && (
             <button
               onClick={() => setPaying(true)}
-              className="h-11 rounded-xl border border-primary bg-surface px-3 text-sm font-semibold text-primary-strong hover:bg-lavender"
+              className="h-10 whitespace-nowrap rounded-[10px] border border-foreground bg-surface px-3 text-sm font-semibold hover:bg-lavender"
             >
-              Pago
+              Marcar pago
             </button>
           )}
         </div>

@@ -51,11 +51,11 @@ export default async function FinancePage({ searchParams }: PageProps<"/financei
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {month !== today.slice(0, 7) && (
-          <Link href={href(today.slice(0, 7))} className="inline-flex h-10 items-center rounded-xl bg-surface px-3 font-semibold hover:bg-lavender">
+          <Link href={href(today.slice(0, 7))} className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-3 font-semibold hover:bg-lavender">
             Mês atual
           </Link>
         )}
-        <Link href={`/financeiro/relatorio?mes=${month}`} className="inline-flex h-10 items-center rounded-xl bg-surface px-3 font-semibold hover:bg-lavender">
+        <Link href={`/financeiro/relatorio?mes=${month}`} className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-3 font-semibold hover:bg-lavender">
           Relatório
         </Link>
         <ManualChargeButton patients={options} today={today} />
@@ -90,15 +90,15 @@ export default async function FinancePage({ searchParams }: PageProps<"/financei
       </Card>
 
       <section className="flex flex-col gap-3">
-        <SectionLabel className="mt-2">Lançamentos</SectionLabel>
+        <SectionLabel className="mt-2">Lançamentos do mês</SectionLabel>
         <nav className="flex gap-1 overflow-x-auto" aria-label="Filtrar lançamentos">
           {FILTERS.map((f) => (
             <Link
               key={f.key}
               href={href(month, f.key)}
               className={cn(
-                "shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold",
-                f.key === filter ? "bg-night text-white" : "bg-surface text-muted hover:text-foreground",
+                "shrink-0 rounded-full border px-3.5 py-2 text-sm font-semibold",
+                f.key === filter ? "border-night bg-night text-primary-foreground" : "border-border bg-surface text-muted hover:text-foreground",
               )}
             >
               {f.label}
@@ -114,9 +114,9 @@ export default async function FinancePage({ searchParams }: PageProps<"/financei
 
 function Stat({ label, value, hint, alert, tone }: { label: string; value: string; hint: string; alert?: boolean; tone?: string }) {
   return (
-    <div className={cn("rounded-2xl bg-surface p-4", alert && "ring-1 ring-danger/40")}>
+    <div className={cn("rounded-2xl border bg-surface p-4", alert ? "border-danger/40" : "border-border")}>
       <div className="text-[13px] text-muted">{label}</div>
-      <div className={cn("mt-1 font-mono text-xl font-bold tabular-nums sm:text-2xl", tone)}>{value}</div>
+      <div className={cn("mt-0.5 text-2xl font-bold sm:text-[26px]", tone)}>{value}</div>
       <div className={cn("mt-0.5 text-[13px]", alert ? "text-danger" : "text-muted")}>{hint}</div>
     </div>
   );

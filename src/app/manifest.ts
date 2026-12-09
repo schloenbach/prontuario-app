@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "escuta",
-    short_name: "escuta",
+    name: "Escuta",
+    short_name: "Escuta",
     description: "Agenda, prontuário e financeiro para psicólogos",
     start_url: "/painel",
     display: "standalone",
-    background_color: "#F4F5FA",
-    theme_color: "#4B3FE0",
+    background_color: "#F3F0E8",
+    theme_color: "#F3F0E8",
     lang: "pt-BR",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
