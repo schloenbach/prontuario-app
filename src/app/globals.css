@@ -19,6 +19,36 @@
   --danger: #a3423a;
   --success: #1e7a5a;
   --warning: #9a6412;
+  --danger-soft: #f6e6e4;
+  --success-soft: #e3f1eb;
+  --warning-soft: #f6eedf;
+  --track: #e2e4ee;
+}
+
+/* Telas de acesso: fundo "noite", como no design de entrada */
+.theme-night {
+  --background: #12142a;
+  --surface: #1e2140;
+  --foreground: #ffffff;
+  --muted: #c9cbe0;
+  --border: #585b70;
+  --danger: #f2a39b;
+  --success: #7fe0bc;
+  --warning: #f0c27a;
+  --danger-soft: #3a2230;
+  --success-soft: #173a3a;
+  --warning-soft: #3a3024;
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+.theme-night .text-primary {
+  color: #a9a2f5;
+}
+.theme-night .card {
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 @theme inline {
@@ -36,6 +66,10 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-danger-soft: var(--danger-soft);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-track: var(--track);
   --font-sans: var(--font-inter);
   --font-display: var(--font-space-grotesk);
   --font-mono: var(--font-jetbrains-mono);

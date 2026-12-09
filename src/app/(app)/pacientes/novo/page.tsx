@@ -7,7 +7,7 @@ export default async function NewPatientPage() {
   const today = todayIn(user.timezone);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Novo paciente</h1>
+      <h1 className="text-[28px] font-bold leading-tight">Novo paciente</h1>
       <PatientForm
         today={today}
         initial={{

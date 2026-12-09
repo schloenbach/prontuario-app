@@ -7,7 +7,7 @@ export default function SignupPage() {
   return (
     <Card className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-semibold">Criar conta</h1>
+        <h1 className="text-3xl font-bold leading-tight">Criar conta</h1>
         <p className="mt-1 text-sm text-muted">Acesso por convite durante o piloto.</p>
       </div>
       <GoogleButton label="Criar conta com Google" />

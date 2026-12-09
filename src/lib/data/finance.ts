@@ -95,6 +95,21 @@ export async function monthlySeries(userId: string, lastMonth: Month, count = 6)
 
 export type ChargeFilter = "todos" | "pendentes" | "pagos" | "atrasados";
 
+const chargeFields = {
+  id: charges.id,
+  patientId: charges.patientId,
+  patientName: patients.fullName,
+  appointmentId: charges.appointmentId,
+  description: charges.description,
+  amountCents: charges.amountCents,
+  serviceDate: charges.serviceDate,
+  dueDate: charges.dueDate,
+  status: charges.status,
+  paidAt: charges.paidAt,
+  paymentMethod: charges.paymentMethod,
+  receiptIssued: charges.receiptIssued,
+};
+
 export async function listCharges(userId: string, month: Month, filter: ChargeFilter, today: string) {
   const { start, end } = monthRange(month);
   const conds = [eq(charges.userId, userId)];
@@ -107,24 +122,22 @@ export async function listCharges(userId: string, month: Month, filter: ChargeFi
     if (filter === "pagos") conds.push(eq(charges.status, "paid"));
   }
   return db
-    .select({
-      id: charges.id,
-      patientId: charges.patientId,
-      patientName: patients.fullName,
-      appointmentId: charges.appointmentId,
-      description: charges.description,
-      amountCents: charges.amountCents,
-      serviceDate: charges.serviceDate,
-      dueDate: charges.dueDate,
-      status: charges.status,
-      paidAt: charges.paidAt,
-      paymentMethod: charges.paymentMethod,
-      receiptIssued: charges.receiptIssued,
-    })
+    .select(chargeFields)
     .from(charges)
     .innerJoin(patients, eq(patients.id, charges.patientId))
     .where(and(...conds))
     .orderBy(filter === "pagos" ? desc(charges.paidAt) : asc(charges.serviceDate), asc(patients.fullName));
+}
+
+/** Últimos lançamentos de um paciente (mais recentes primeiro). */
+export async function listPatientCharges(userId: string, patientId: string, limit = 24) {
+  return db
+    .select(chargeFields)
+    .from(charges)
+    .innerJoin(patients, eq(patients.id, charges.patientId))
+    .where(and(eq(charges.userId, userId), eq(charges.patientId, patientId)))
+    .orderBy(desc(charges.serviceDate))
+    .limit(limit);
 }
 
 /**

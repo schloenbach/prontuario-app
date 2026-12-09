@@ -10,7 +10,7 @@ import {
   waiveCharge,
   type ActionResult,
 } from "@/app/(app)/financeiro/actions";
-import { cn } from "@/components/ui";
+import { cn, Pill } from "@/components/ui";
 import { formatDate, formatMoney } from "@/lib/format";
 
 export type ChargeView = {
@@ -30,20 +30,20 @@ export type ChargeView = {
 
 const METHODS = ["Pix", "Dinheiro", "Cartão", "Transferência", "Outro"];
 
-export function ChargeList({ charges, today }: { charges: ChargeView[]; today: string }) {
+export function ChargeList({ charges, today, hidePatient = false }: { charges: ChargeView[]; today: string; hidePatient?: boolean }) {
   if (!charges.length) {
-    return <p className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-muted">Nenhum lançamento.</p>;
+    return <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">Nenhum lançamento.</p>;
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+    <ul className="flex flex-col gap-2.5">
       {charges.map((c) => (
-        <ChargeRow key={c.id} charge={c} today={today} />
+        <ChargeRow key={c.id} charge={c} today={today} hidePatient={hidePatient} />
       ))}
     </ul>
   );
 }
 
-function ChargeRow({ charge: c, today }: { charge: ChargeView; today: string }) {
+function ChargeRow({ charge: c, today, hidePatient }: { charge: ChargeView; today: string; hidePatient: boolean }) {
   const [pending, start] = useTransition();
   const [paying, setPaying] = useState(false);
   const [paidAt, setPaidAt] = useState(today);
@@ -62,30 +62,45 @@ function ChargeRow({ charge: c, today }: { charge: ChargeView; today: string }) 
     });
 
   return (
-    <li className={cn("flex flex-col gap-2 px-4 py-3", pending && "opacity-60")}>
-      <div className="flex items-start justify-between gap-3">
+    <li className={cn("flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3", pending && "opacity-60")}>
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <Link href={`/pacientes/${c.patientId}`} className="block truncate font-medium hover:underline">
-            {c.patientName}
-          </Link>
-          <div className="text-sm text-muted">
-            {c.description} · {formatDate(c.serviceDate)}
-            {c.status === "pending" && c.dueDate && ` · vence ${formatDate(c.dueDate)}`}
+          {hidePatient ? (
+            <div className="truncate text-base font-semibold">{c.description}</div>
+          ) : (
+            <Link href={`/pacientes/${c.patientId}`} className="block truncate text-base font-semibold hover:underline">
+              {c.patientName}
+            </Link>
+          )}
+          <div className={cn("text-[13px]", overdue ? "text-danger" : "text-muted")}>
+            {!hidePatient && `${c.description} · `}
+            {formatDate(c.serviceDate)}
+            {c.status === "pending" && c.dueDate && ` · ${overdue ? "venceu" : "vence"} ${formatDate(c.dueDate)}`}
             {c.status === "paid" && ` · pago em ${formatDate(c.paidAt)}${c.paymentMethod ? ` (${c.paymentMethod})` : ""}`}
           </div>
         </div>
-        <div className="shrink-0 text-right">
-          <div className={cn("font-medium tabular-nums", c.status === "waived" && "text-muted line-through")}>
-            {formatMoney(c.amountCents)}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex flex-col items-end gap-1">
+            <span className={cn("font-mono font-bold tabular-nums", c.status === "waived" && "text-muted line-through")}>
+              {formatMoney(c.amountCents)}
+            </span>
+            <StatusBadge status={c.status} overdue={overdue} />
           </div>
-          <StatusBadge status={c.status} overdue={overdue} />
+          {c.status === "pending" && !paying && (
+            <button
+              onClick={() => setPaying(true)}
+              className="h-11 rounded-xl border border-primary bg-surface px-3 text-sm font-semibold text-primary-strong hover:bg-lavender"
+            >
+              Pago
+            </button>
+          )}
         </div>
       </div>
 
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {paying ? (
-        <div className="flex flex-wrap items-end gap-2 rounded-lg bg-background p-3">
+        <div className="flex flex-wrap items-end gap-2 rounded-xl bg-background p-3">
           <label className="flex flex-col gap-1 text-xs">
             Data do pagamento
             <input
@@ -111,7 +126,7 @@ function ChargeRow({ charge: c, today }: { charge: ChargeView; today: string }) 
           <button
             onClick={() => run(() => markPaid(c.id, paidAt, method))}
             disabled={pending}
-            className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+            className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
           >
             Confirmar
           </button>
@@ -123,9 +138,6 @@ function ChargeRow({ charge: c, today }: { charge: ChargeView; today: string }) 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {c.status === "pending" && (
             <>
-              <button onClick={() => setPaying(true)} className="font-medium text-primary hover:underline">
-                Marcar como pago
-              </button>
               <button onClick={() => run(() => waiveCharge(c.id))} className="text-muted hover:text-foreground">
                 Isentar
               </button>
@@ -172,12 +184,8 @@ function ChargeRow({ charge: c, today }: { charge: ChargeView; today: string }) 
 
 function StatusBadge({ status, overdue }: { status: ChargeView["status"]; overdue: boolean }) {
   // Status sempre com texto (nunca só cor)
-  const [label, style] = overdue
-    ? ["Em atraso", "bg-danger/10 text-danger"]
-    : status === "paid"
-      ? ["Pago", "bg-success/10 text-success"]
-      : status === "waived"
-        ? ["Isento", "bg-background text-muted"]
-        : ["A receber", "bg-warning/10 text-warning"];
-  return <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium", style)}>{label}</span>;
+  if (overdue) return <Pill tone="danger">Em atraso</Pill>;
+  if (status === "paid") return <Pill tone="success">✓ Pago</Pill>;
+  if (status === "waived") return <Pill tone="neutral">Isento</Pill>;
+  return <Pill tone="warning">A receber</Pill>;
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RecordForm } from "@/components/records/record-form";
 import { RecordTimeline, type EntryView } from "@/components/records/record-timeline";
-import { Card } from "@/components/ui";
+import { Card, cn, Icon, iconButtonClass, SectionLabel } from "@/components/ui";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { listAppointments } from "@/lib/data/agenda";
@@ -63,24 +63,29 @@ export default async function RecordPage({ params, searchParams }: PageProps<"/p
   }));
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 print:max-w-none">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href={`/pacientes/${id}`} className="text-sm text-muted hover:text-foreground print:hidden">
-            ← {patient.fullName}
-          </Link>
-          <h1 className="text-2xl font-semibold">Prontuário</h1>
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 print:max-w-none">
+      <div className="flex items-center gap-3">
+        <Link href={`/pacientes/${id}`} className={cn(iconButtonClass(), "border-0 print:hidden")} aria-label={`Voltar para ${patient.fullName}`}>
+          <Icon name="back" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold">{patient.fullName}</h1>
           <p className="text-sm text-muted">
-            {patient.fullName} · {entries.length} {entries.length === 1 ? "registro" : "registros"}
+            Prontuário · {entries.length} {entries.length === 1 ? "registro" : "registros"}
           </p>
         </div>
-        <div className="print:hidden">
-          <PrintButton />
+        <div className="hidden sm:block print:hidden">
+          <PrintButton variant="secondary" />
         </div>
       </div>
 
-      <Card className="print:hidden">
-        <h2 className="mb-4 font-semibold">Nova evolução</h2>
+      <p className="flex items-center gap-2 rounded-xl bg-lavender px-3 py-2.5 text-[13px] text-primary-strong print:hidden">
+        <Icon name="lock" size={16} />
+        Só você pode ler este prontuário. Tudo é criptografado.
+      </p>
+
+      <Card id="nova" className="scroll-mt-20 print:hidden">
+        <h2 className="mb-4 text-lg font-bold">Nova evolução</h2>
         <RecordForm
           patientId={id}
           sessions={sessionOptions}
@@ -91,7 +96,7 @@ export default async function RecordPage({ params, searchParams }: PageProps<"/p
       </Card>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Histórico</h2>
+        <SectionLabel>Histórico</SectionLabel>
         <RecordTimeline entries={view} patientId={id} today={today} dictationAvailable={dictation} />
       </section>
 

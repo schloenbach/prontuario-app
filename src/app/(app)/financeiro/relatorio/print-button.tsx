@@ -2,6 +2,10 @@
 
 import { Button } from "@/components/ui";
 
-export function PrintButton() {
-  return <Button onClick={() => window.print()}>Imprimir / PDF</Button>;
+export function PrintButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
+  return (
+    <Button variant={variant} onClick={() => window.print()}>
+      Imprimir / PDF
+    </Button>
+  );
 }

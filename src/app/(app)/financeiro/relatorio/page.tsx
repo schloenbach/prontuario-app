@@ -32,7 +32,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/financeir
       </div>
 
       <header>
-        <h1 className="text-2xl font-semibold">Relatório de recebimentos</h1>
+        <h1 className="text-[28px] font-bold leading-tight">Relatório de recebimentos</h1>
         <p className="text-sm text-muted">{monthLabel(month, true)}</p>
         <p className="mt-1 text-sm">
           {user.name}

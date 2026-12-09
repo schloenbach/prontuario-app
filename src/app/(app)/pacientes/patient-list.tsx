@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, Input } from "@/components/ui";
+import { Avatar, Card, Input, Pill } from "@/components/ui";
 
 type Row = { id: string; fullName: string; status: string; online: boolean; schedule: string | null };
 
@@ -47,26 +47,25 @@ export function PatientList({ patients }: { patients: Row[] }) {
           Mostrar pausados e altas
         </label>
       </div>
-      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+      <ul className="flex flex-col gap-2.5">
         {filtered.map((p) => (
           <li key={p.id}>
-            <Link href={`/pacientes/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-background">
-              <div className="min-w-0">
-                <div className="truncate font-medium">{p.fullName}</div>
+            <Link href={`/pacientes/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:ring-1 hover:ring-border">
+              <Avatar name={p.fullName} size={40} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-base font-semibold">{p.fullName}</div>
                 <div className="truncate text-sm text-muted">
                   {p.schedule ?? "Sem horário fixo"}
                   {p.online && " · online"}
                 </div>
               </div>
               {p.status !== "active" && (
-                <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-muted">
-                  {STATUS[p.status]}
-                </span>
+                <Pill>{STATUS[p.status]}</Pill>
               )}
             </Link>
           </li>
         ))}
-        {!filtered.length && <li className="px-4 py-6 text-center text-sm text-muted">Nenhum resultado</li>}
+        {!filtered.length && <li className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">Nenhum resultado</li>}
       </ul>
     </div>
   );

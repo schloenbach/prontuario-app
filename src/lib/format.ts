@@ -69,3 +69,26 @@ export function ageFrom(birthIso: string | null, todayIso: string) {
   const [ty, tm, td] = todayIso.split("-").map(Number);
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
 }
+
+export const MONTH_NAMES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+] as const;
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "2026-12-10" → "Quinta, 10 de dezembro" */
+export function formatLongDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${WEEKDAYS[wd]}, ${d} de ${MONTH_NAMES[m - 1]}`;
+}
+
+/** "2026-12-10" → "Dezembro" */
+export const monthName = (iso: string) => capitalize(MONTH_NAMES[Number(iso.slice(5, 7)) - 1]);
+
+/** "2025-03-01" → "março de 2025" */
+export const monthYear = (iso: string) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`;
+
+/** "14:00" → "14h00", como no design. */
+export const hourLabel = (t: string) => t.replace(":", "h");

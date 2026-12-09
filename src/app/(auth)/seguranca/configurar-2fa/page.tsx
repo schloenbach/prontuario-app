@@ -27,7 +27,7 @@ export default async function SetupMfaPage() {
   return (
     <Card className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-semibold">Ative a verificação em duas etapas</h1>
+        <h1 className="text-3xl font-bold leading-tight">Ative a verificação em duas etapas</h1>
         <p className="mt-1 text-sm text-muted">
           Protege os dados dos seus pacientes mesmo se alguém descobrir sua senha. Use o app Senhas do
           iPhone, Google Authenticator, Microsoft Authenticator ou Authy.

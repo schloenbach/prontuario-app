@@ -7,7 +7,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/entrar">) 
   const { motivo } = await searchParams;
   return (
     <Card className="flex flex-col gap-5">
-      <h1 className="text-lg font-semibold">Entrar</h1>
+      <h1 className="text-3xl font-bold leading-tight">Entrar</h1>
       {motivo === "tentativas" && (
         <Alert>Muitas tentativas de verificação. Entre novamente.</Alert>
       )}

@@ -21,5 +21,6 @@ export function toAppointmentView(a: AgendaItem, tz: string, now: Date): Appoint
     meetingUrl: a.meetingUrl,
     chargeStatus: a.chargeStatus,
     isPast: a.startsAt.getTime() <= now.getTime(),
+    isOngoing: a.startsAt.getTime() <= now.getTime() && now.getTime() < a.startsAt.getTime() + a.durationMin * 60_000,
   };
 }

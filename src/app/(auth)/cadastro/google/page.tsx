@@ -18,7 +18,7 @@ export default async function GoogleSignupPage() {
   return (
     <Card className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-semibold">Concluir cadastro</h1>
+        <h1 className="text-3xl font-bold leading-tight">Concluir cadastro</h1>
         <p className="mt-1 text-sm text-muted">
           Conta Google: <span className="font-medium text-foreground">{identity.email}</span>
         </p>

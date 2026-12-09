@@ -13,7 +13,7 @@ export default async function EditPatientPage({ params }: PageProps<"/pacientes/
   const schedules = await listActiveSchedules(user.id, id);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Editar paciente</h1>
+      <h1 className="text-[28px] font-bold leading-tight">Editar paciente</h1>
       <PatientForm
         today={todayIn(user.timezone)}
         initial={{

@@ -75,7 +75,7 @@ export function RecordForm({
               name="appointmentId"
               value={sessionId}
               onChange={(e) => setSessionId(e.target.value)}
-              className="h-11 rounded-lg border border-border bg-surface px-3 text-base sm:text-sm"
+              className="h-11 rounded-xl border border-border bg-surface px-3 text-base sm:text-sm"
             >
               <option value="">Sem sessão vinculada</option>
               {sessions.map((s) => (
@@ -102,7 +102,7 @@ export function RecordForm({
           onChange={(e) => setContent(e.target.value)}
           rows={8}
           placeholder={dictationAvailable ? "Digite ou use o ditado…" : "Digite a evolução…"}
-          className="rounded-lg border border-border bg-surface p-3 text-base leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
+          className="rounded-xl border border-border bg-surface p-3 text-base leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
           required
         />
       </Field>

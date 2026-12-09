@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon, iconButtonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { listActiveSchedules, listPatients } from "@/lib/data/patients";
 import { formatTime, INTERVAL_LABEL, WEEKDAYS } from "@/lib/format";
@@ -16,14 +17,16 @@ export default async function PatientsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Pacientes</h1>
-        <Link
-          href="/pacientes/novo"
-          className="inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-        >
-          + Novo paciente
+        <div>
+          <p className="text-sm text-muted">
+            {patients.filter((p) => p.status === "active").length} em atendimento
+          </p>
+          <h1 className="mt-1 text-[28px] font-bold leading-tight">Pacientes</h1>
+        </div>
+        <Link href="/pacientes/novo" className={iconButtonClass("primary")} aria-label="Novo paciente">
+          <Icon name="plus" />
         </Link>
       </div>
       <PatientList

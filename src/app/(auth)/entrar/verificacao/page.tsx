@@ -10,7 +10,7 @@ export default async function VerifyPage() {
   return (
     <Card className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-semibold">Verificação em duas etapas</h1>
+        <h1 className="text-3xl font-bold leading-tight">Verificação em duas etapas</h1>
         <p className="mt-1 text-sm text-muted">Abra seu app autenticador e digite o código de 6 dígitos.</p>
       </div>
       <MfaForm />
